@@ -1,0 +1,53 @@
+name: Server check (read-only)
+
+# Manually run: connects over SSH and reports where WordPress lives,
+# its version and PHP version. Changes nothing on the server.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    environment: production
+    steps:
+      - name: Set up SSH
+        env:
+          SSH_KEY: ${{ secrets.SSH_KEY }}
+          SSH_HOST: ${{ secrets.SSH_HOST }}
+          SSH_PORT: ${{ secrets.SSH_PORT || '22' }}
+          SSH_KNOWN_HOSTS: ${{ secrets.SSH_KNOWN_HOSTS }}
+        run: |
+          install -m 700 -d ~/.ssh
+          printf '%s\n' "$SSH_KEY" > ~/.ssh/id_deploy
+          chmod 600 ~/.ssh/id_deploy
+          if [ -n "$SSH_KNOWN_HOSTS" ]; then
+            printf '%s\n' "$SSH_KNOWN_HOSTS" > ~/.ssh/known_hosts
+          else
+            ssh-keyscan -p "$SSH_PORT" "$SSH_HOST" > ~/.ssh/known_hosts
+          fi
+          echo "Host key fingerprints:"; ssh-keygen -lf ~/.ssh/known_hosts
+
+      - name: Inspect server
+        env:
+          SSH_HOST: ${{ secrets.SSH_HOST }}
+          SSH_USER: ${{ secrets.SSH_USER }}
+          SSH_PORT: ${{ secrets.SSH_PORT || '22' }}
+        run: |
+          ssh -i ~/.ssh/id_deploy -p "$SSH_PORT" -o StrictHostKeyChecking=yes "$SSH_USER@$SSH_HOST" '
+            echo "HOME=$HOME"
+            echo "--- wp-config.php locations:"
+            find "$HOME" -maxdepth 4 -name wp-config.php -not -path "*/node_modules/*" 2>/dev/null
+            echo "--- PHP:"; php -v 2>/dev/null | head -1
+            echo "--- WP-CLI:"; command -v wp && wp --version 2>/dev/null
+            echo "--- rsync:"; command -v rsync
+            for f in $(find "$HOME" -maxdepth 4 -name wp-includes -type d 2>/dev/null); do
+              echo "--- $f/version.php:"; grep "^\$wp_version" "$f/version.php"
+            done
+          '
+
+      - name: Clean up key
+        if: always()
+        run: rm -f ~/.ssh/id_deploy
