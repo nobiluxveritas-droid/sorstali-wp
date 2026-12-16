@@ -1,0 +1,33 @@
+{
+	"$schema": "https://schemas.wp.org/trunk/theme.json",
+	"version": 3,
+	"settings": {
+		"appearanceTools": true,
+		"layout": { "contentSize": "720px", "wideSize": "1200px" },
+		"color": {
+			"palette": [
+				{ "slug": "base", "name": "Alap", "color": "#faf8f5" },
+				{ "slug": "contrast", "name": "Kontraszt", "color": "#1c1a17" },
+				{ "slug": "accent", "name": "Kiemelés", "color": "#8a5a2b" }
+			]
+		},
+		"typography": {
+			"fontFamilies": [
+				{ "slug": "body", "name": "Body", "fontFamily": "system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif" },
+				{ "slug": "heading", "name": "Heading", "fontFamily": "Georgia, 'Times New Roman', serif" }
+			]
+		}
+	},
+	"styles": {
+		"color": { "background": "var(--wp--preset--color--base)", "text": "var(--wp--preset--color--contrast)" },
+		"typography": { "fontFamily": "var(--wp--preset--font-family--body)", "lineHeight": "1.6" },
+		"elements": {
+			"heading": { "typography": { "fontFamily": "var(--wp--preset--font-family--heading)" } },
+			"link": { "color": { "text": "var(--wp--preset--color--accent)" } }
+		}
+	},
+	"templateParts": [
+		{ "name": "header", "title": "Fejléc", "area": "header" },
+		{ "name": "footer", "title": "Lábléc", "area": "footer" }
+	]
+}

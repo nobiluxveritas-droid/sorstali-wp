@@ -1,0 +1,64 @@
+name: Lint and deploy
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: deploy-production
+  cancel-in-progress: false
+
+jobs:
+  lint:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: PHP syntax check
+        run: find wp-content -name '*.php' -print0 | xargs -0 -n1 php -l
+      - name: JSON check
+        run: python3 -c "import json,sys; json.load(open('wp-content/themes/sorstali/theme.json'))"
+
+  deploy:
+    needs: lint
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    environment: production
+    env:
+      SSH_HOST: ${{ secrets.SSH_HOST }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Skip if server secrets are not set yet
+        if: env.SSH_HOST == ''
+        run: echo "::notice::SSH secrets not configured, skipping deploy."
+
+      - name: Set up SSH
+        if: env.SSH_HOST != ''
+        env:
+          SSH_KEY: ${{ secrets.SSH_KEY }}
+          SSH_KNOWN_HOSTS: ${{ secrets.SSH_KNOWN_HOSTS }}
+        run: |
+          install -m 700 -d ~/.ssh
+          printf '%s\n' "$SSH_KEY" > ~/.ssh/id_deploy
+          chmod 600 ~/.ssh/id_deploy
+          printf '%s\n' "$SSH_KNOWN_HOSTS" > ~/.ssh/known_hosts
+
+      - name: Deploy theme and mu-plugins (rsync)
+        if: env.SSH_HOST != ''
+        env:
+          SSH_USER: ${{ secrets.SSH_USER }}
+          SSH_PORT: ${{ secrets.SSH_PORT || '22' }}
+          WP_PATH: ${{ secrets.WP_PATH }}
+        run: |
+          RSH="ssh -i ~/.ssh/id_deploy -p $SSH_PORT -o StrictHostKeyChecking=yes"
+          rsync -az --delete -e "$RSH" wp-content/themes/sorstali/ "$SSH_USER@$SSH_HOST:$WP_PATH/wp-content/themes/sorstali/"
+          rsync -az -e "$RSH" wp-content/mu-plugins/ "$SSH_USER@$SSH_HOST:$WP_PATH/wp-content/mu-plugins/"
+
+      - name: Clean up key
+        if: always()
+        run: rm -f ~/.ssh/id_deploy
