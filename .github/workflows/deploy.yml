@@ -30,15 +30,16 @@ jobs:
     environment: production
     env:
       SSH_HOST: ${{ secrets.SSH_HOST }}
+      WP_PATH_SET: ${{ secrets.WP_PATH != '' }}
     steps:
       - uses: actions/checkout@v4
 
       - name: Skip if server secrets are not set yet
-        if: env.SSH_HOST == ''
-        run: echo "::notice::SSH secrets not configured, skipping deploy."
+        if: env.SSH_HOST == '' || env.WP_PATH_SET != 'true'
+        run: echo "::notice::SSH_HOST or WP_PATH not configured, skipping deploy."
 
       - name: Set up SSH
-        if: env.SSH_HOST != ''
+        if: env.SSH_HOST != '' && env.WP_PATH_SET == 'true'
         env:
           SSH_KEY: ${{ secrets.SSH_KEY }}
           SSH_KNOWN_HOSTS: ${{ secrets.SSH_KNOWN_HOSTS }}
@@ -55,12 +56,13 @@ jobs:
           fi
 
       - name: Deploy theme and mu-plugins (rsync)
-        if: env.SSH_HOST != ''
+        if: env.SSH_HOST != '' && env.WP_PATH_SET == 'true'
         env:
           SSH_USER: ${{ secrets.SSH_USER }}
           SSH_PORT: ${{ secrets.SSH_PORT || '22' }}
           WP_PATH: ${{ secrets.WP_PATH }}
         run: |
+          case "$WP_PATH" in /*) ;; *) echo "WP_PATH must be absolute"; exit 1;; esac
           RSH="ssh -i ~/.ssh/id_deploy -p $SSH_PORT -o StrictHostKeyChecking=yes"
           rsync -az --delete -e "$RSH" wp-content/themes/sorstali/ "$SSH_USER@$SSH_HOST:$WP_PATH/wp-content/themes/sorstali/"
           rsync -az -e "$RSH" wp-content/mu-plugins/ "$SSH_USER@$SSH_HOST:$WP_PATH/wp-content/mu-plugins/"
