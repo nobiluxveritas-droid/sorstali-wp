@@ -23,7 +23,7 @@ All code lives here; the server only receives it through the deploy workflow.
 2. In GitHub → Settings → Environments → `production`, add secrets:
    - `SSH_HOST`, `SSH_USER`, `SSH_PORT` (optional, default 22)
    - `SSH_KEY` – the private deploy key
-   - `SSH_KNOWN_HOSTS` – output of `ssh-keyscan -p <port> <host>`
+   - `SSH_KNOWN_HOSTS` (optional, recommended) – output of `ssh-keyscan -p <port> <host>`
    - `WP_PATH` – absolute path of the WordPress root on the server
 3. Paste `config/wp-config-hardening.php` into `wp-config.php`.
 4. Create user `claude-api` (Editor), generate an application password for it, store it as a secret (`WP_APP_PASSWORD`). Never paste it in chat.
