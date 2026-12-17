@@ -15,9 +15,9 @@ final class VaultException extends \RuntimeException
     /** @var string */
     private $reason;
 
-    public function __construct(string $reason, string $message = '')
+    public function __construct(string $reason, string $message = '', ?\Throwable $previous = null)
     {
-        parent::__construct($message !== '' ? $message : $reason);
+        parent::__construct($message !== '' ? $message : $reason, 0, $previous);
         $this->reason = $reason;
     }
 

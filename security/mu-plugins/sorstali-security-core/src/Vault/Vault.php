@@ -121,7 +121,7 @@ final class Vault
                 // else: uuid/code collision (astronomically unlikely) - retry with new values
             }
         }
-        throw new VaultException('unavailable', 'provision_failed');
+        throw new VaultException('unavailable', 'provision_failed', isset($e) ? $e : null);
     }
 
     /** @return array<string,mixed>|null */

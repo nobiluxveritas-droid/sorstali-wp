@@ -25,11 +25,14 @@ final class AuditLog
     private $db;
     /** @var string */
     private $t;
+    /** @var string */
+    private $meta;
 
     public function __construct(PDO $db, string $prefix = 'stv_')
     {
         $this->db = $db;
         $this->t = $prefix . 'audit';
+        $this->meta = $prefix . 'meta';
     }
 
     /** @param array<string,mixed> $detail */
@@ -52,8 +55,15 @@ final class AuditLog
             $this->db->beginTransaction();
         }
         try {
-            $sql = "SELECT hash FROM {$this->t} ORDER BY seq DESC LIMIT 1" . ($mysql ? ' FOR UPDATE' : '');
-            $prev = $this->db->query($sql)->fetchColumn();
+            if ($mysql) {
+                // Serialise appenders on a lock row in the meta table. Locking the
+                // audit table itself (SELECT ... FOR UPDATE) would need UPDATE or
+                // LOCK TABLES on it in MySQL 8, and the runtime account must stay
+                // INSERT/SELECT-only there.
+                $this->db->exec("INSERT IGNORE INTO {$this->meta} (k, v) VALUES ('audit_lock', '')");
+                $this->db->query("SELECT v FROM {$this->meta} WHERE k = 'audit_lock' FOR UPDATE")->fetchColumn();
+            }
+            $prev = $this->db->query("SELECT hash FROM {$this->t} ORDER BY seq DESC LIMIT 1")->fetchColumn();
             $prev = is_string($prev) ? $prev : self::GENESIS;
             $hash = self::hashRow($prev, $row);
             $st = $this->db->prepare("INSERT INTO {$this->t} (ts, actor, action, subject, purpose, decision, correlation_id, detail, prev_hash, hash)
