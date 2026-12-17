@@ -1,6 +1,6 @@
 # SorsTali biztonsági architektúra
 
-Komponensek: **Security Core** (mu-plugin, `security/mu-plugins/sorstali-security-core`), benne a
+Komponensek: **Security Core** (mu-plugin, `wp-content/mu-plugins/sorstali-security-core`), benne a
 **Secure Vault**, a **Guardian** és a **SorsTali Alarm**; valamint a módosított `sorstali-public` 0.10.0-dev.
 
 ## Két változat – nem egyenértékűek

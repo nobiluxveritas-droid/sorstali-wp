@@ -25,7 +25,7 @@ final class Photos
 
     public static function enabled(): bool
     {
-        return Config::vaultMode() === 'vault' && (string) Config::get('PRIVATE_DIR', '') !== '';
+        return Config::vaultMode() === 'vault' && Config::privateDir() !== '';
     }
 
     public static function field(string $slot): string

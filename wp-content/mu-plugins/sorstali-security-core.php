@@ -2,7 +2,7 @@
 /**
  * Plugin Name: SorsTali Security Core
  * Description: Secure Vault (per-member envelope encryption), Security Core (REST gate, object-level access, sessions), Guardian (integrity, privileged-change monitoring, emergency lockdown) and SorsTali Alarm.
- * Version: 0.1.0-rc2
+ * Version: 0.1.0-rc3
  * Requires PHP: 7.4
  * Author: SorsTali
  *

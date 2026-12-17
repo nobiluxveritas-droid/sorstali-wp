@@ -17,6 +17,7 @@ final class Plugin
         }
         Guardian::register();
         RestGuard::register();
+        SetupAdmin::register();
         if (Services::configured()) {
             MetaBridge::register();
             Photos::register();

@@ -68,6 +68,40 @@ final class ChatMigration
         return $out;
     }
 
+    /**
+     * Per-conversation overview for the admin status page. Counts only and a
+     * short excerpt of the *stored* (encrypted) value; never message text.
+     *
+     * @return array<string,array{channel:string,messages:int,sealed:int,sealed_ok:int,legacy:int,sample:string,last:int}>
+     */
+    public static function report(): array
+    {
+        $out = [];
+        foreach (self::rows() as $row) {
+            [$channel, $bind] = self::channelOf($row);
+            if (!isset($out[$channel])) {
+                $out[$channel] = ['channel' => $channel, 'messages' => 0, 'sealed' => 0, 'sealed_ok' => 0, 'legacy' => 0, 'sample' => '', 'last' => 0];
+            }
+            $r = &$out[$channel];
+            $r['messages']++;
+            $content = (string) $row->post_content;
+            if (ChatCrypto::isSealed($content)) {
+                $r['sealed']++;
+                try {
+                    ChatCrypto::open($channel, $bind, $content, self::ctx());
+                    $r['sealed_ok']++;
+                } catch (\Throwable $e) {
+                }
+            } else {
+                $r['legacy']++;
+            }
+            $r['sample'] = substr($content, 0, 48);
+            $r['last'] = max($r['last'], (int) strtotime((string) $row->post_date_gmt . ' UTC'));
+            unset($r);
+        }
+        return $out;
+    }
+
     /** @return array<string,int> sealed messages back to the shared legacy key */
     public static function rollback(bool $dryRun = true): array
     {

@@ -3,11 +3,11 @@
 Futtatás: 2026-12-17, PHP 8.3.6, WordPress 7.2.0, MariaDB 10.11, PHPUnit 9.6, tiszta környezet (`setup-env.sh`). Csak szintetikus adatok.
 A GitHub Actions ugyanezt MySQL 8-cal is futtatja minden PR-en.
 
-**Összesen: 123 teszt, 1575 állítás – 123 Passed, 0 Failed.** (Nyers JUnit: `SECURITY_TEST_RESULTS.junit.xml`.)
+**Összesen: 126 teszt, 1590 állítás – 126 Passed, 0 Failed.** (Nyers JUnit: `SECURITY_TEST_RESULTS.junit.xml`.)
 
 | Kategória | Szám |
 |---|---|
-| Passed | 123 |
+| Passed | 126 |
 | Failed | 0 |
 | Blocked | 8 |
 | Not Tested | 8 |
@@ -136,6 +136,12 @@ A GitHub Actions ugyanezt MySQL 8-cal is futtatja minden PR-en.
 - Passed: `testTwoFactorEnforcementOnMemberRoutes`
 - Passed: `testRestRateLimit`
 
+## SetupAdminTest – Integráció – beállító/állapot oldal (3)
+
+- Passed: `testChecksPassInConfiguredEnvironment`
+- Passed: `testStepsAreIdempotentAndReportCounts`
+- Passed: `testStatusPageShowsOnlyCiphertextAndIsAdminOnly`
+
 ## VaultIntegrationTest – Integráció (valódi WP 7.2 + MariaDB 10.11) (23)
 
 - Passed: `testRegistrationProvisionsIndependentIdentity`
@@ -161,7 +167,6 @@ A GitHub Actions ugyanezt MySQL 8-cal is futtatja minden PR-en.
 - Passed: `testLogsAndAlertsContainNoPersonalData`
 - Passed: `testMigrationCopyVerifyCutoverRollback`
 - Passed: `testKekRotationThroughLiveVault`
-
 ## Blocked (élő rendszer / jóváhagyás nélkül nem tesztelhető)
 
 1. WP 2FA valódi user-meta kulcsa (`wp_2fa_enabled_methods`) – a teszt szimulálja; élő WP 2FA 4.3.0-n ellenőrizendő.

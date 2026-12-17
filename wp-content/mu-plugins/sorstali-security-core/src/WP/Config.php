@@ -61,6 +61,36 @@ final class Config
         return $root !== '' ? $root : null;
     }
 
+    /**
+     * Folder for the keyring, encrypted photos and the lockdown flag. Default:
+     * "sorstali-private" next to the WordPress folder (on the host this is the
+     * home directory, outside public_html). FileKeyProvider and FileBlobStorage
+     * refuse to work if it ends up inside the web root.
+     */
+    public static function privateBase(): string
+    {
+        $base = (string) self::get('PRIVATE_BASE', '');
+        if ($base === '' && defined('ABSPATH')) {
+            $base = dirname(rtrim(ABSPATH, '/')) . '/sorstali-private';
+        }
+        return rtrim($base, '/');
+    }
+
+    public static function keyringPath(): string
+    {
+        return (string) self::get('KEYRING_PATH', '') ?: (self::privateBase() !== '' ? self::privateBase() . '/keyring.json' : '');
+    }
+
+    public static function privateDir(): string
+    {
+        return (string) self::get('PRIVATE_DIR', '') ?: (self::privateBase() !== '' ? self::privateBase() . '/photos' : '');
+    }
+
+    public static function lockdownFile(): string
+    {
+        return (string) self::get('LOCKDOWN_FILE', '') ?: (self::privateBase() !== '' ? self::privateBase() . '/LOCKDOWN' : '');
+    }
+
     /** @return string[] */
     public static function list(string $name): array
     {

@@ -21,7 +21,7 @@ final class Lockdown
 {
     public static function active(): bool
     {
-        $file = (string) Config::get('LOCKDOWN_FILE', '');
+        $file = Config::lockdownFile();
         if ($file !== '' && file_exists($file)) {
             return true;
         }

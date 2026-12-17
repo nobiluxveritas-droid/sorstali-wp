@@ -61,10 +61,10 @@ PHP
 # Code under test
 rm -rf "$WP_DIR/wp-content/mu-plugins" "$WP_DIR/wp-content/plugins/sorstali-public"
 mkdir -p "$WP_DIR/wp-content/mu-plugins"
-ln -s "$REPO/security/mu-plugins/sorstali-security-core.php" "$WP_DIR/wp-content/mu-plugins/sorstali-security-core.php"
-ln -s "$REPO/security/mu-plugins/sorstali-security-core" "$WP_DIR/wp-content/mu-plugins/sorstali-security-core"
+ln -s "$REPO/wp-content/mu-plugins/sorstali-security-core.php" "$WP_DIR/wp-content/mu-plugins/sorstali-security-core.php"
+ln -s "$REPO/wp-content/mu-plugins/sorstali-security-core" "$WP_DIR/wp-content/mu-plugins/sorstali-security-core"
 ln -s "$REPO/wp-content/mu-plugins/sorstali-security.php" "$WP_DIR/wp-content/mu-plugins/sorstali-security.php"
-cp "$REPO/security/tests/integration/fixtures/test-hellopack.php" "$WP_DIR/wp-content/mu-plugins/zz-test-hellopack.php"
+cp "$REPO/security/tests/env/fixtures/test-hellopack.php" "$WP_DIR/wp-content/mu-plugins/zz-test-hellopack.php"
 cp -r "$REPO/plugins-src/sorstali-public" "$WP_DIR/wp-content/plugins/sorstali-public"
 
 cd "$WP_DIR"

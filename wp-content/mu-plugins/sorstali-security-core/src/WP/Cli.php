@@ -72,22 +72,7 @@ final class Cli
         $pass = (string) getenv((string) ($assoc['admin-password-env'] ?? 'SORSTALI_VAULT_ADMIN_PASSWORD'));
         $db = new \PDO($dsn, (string) ($assoc['admin-user'] ?? ''), $pass, [\PDO::ATTR_ERRMODE => \PDO::ERRMODE_EXCEPTION]);
         $driver = (string) $db->getAttribute(\PDO::ATTR_DRIVER_NAME);
-        foreach (Schema::statements($driver, Services::prefix()) as $sql) {
-            try {
-                $db->exec($sql);
-            } catch (\PDOException $e) {
-                if (strpos($e->getMessage(), 'Duplicate key name') === false && strpos($e->getMessage(), 'already exists') === false) {
-                    throw $e;
-                }
-            }
-        }
-        $up = $db->prepare('INSERT INTO ' . Services::prefix() . 'meta (k, v) VALUES (?, ?)');
-        try {
-            $up->execute(['schema_version', (string) Schema::VERSION]);
-        } catch (\PDOException $e) {
-            // upgrade (e.g. v1 -> v2 adds the channels table): record the new version
-            $db->prepare('UPDATE ' . Services::prefix() . 'meta SET v = ? WHERE k = ?')->execute([(string) Schema::VERSION, 'schema_version']);
-        }
+        Schema::install($db, Services::prefix());
         $this->line('Schema ready. Grants for the runtime account (run as DB admin):');
         if ($driver === 'mysql' && preg_match('/dbname=([A-Za-z0-9_]+)/', $dsn, $m)) {
             foreach (Schema::grants($m[1], (string) Config::get('VAULT_DB_USER', 'sorstali_vault'), 'localhost', Services::prefix()) as $g) {
@@ -212,7 +197,7 @@ final class Cli
         if (!isset($assoc['yes'])) {
             \WP_CLI::error('Add --yes. Back up the keyring first.');
         }
-        FileKeyProvider::addKek((string) Config::get('KEYRING_PATH'), (string) ($args[0] ?? ''));
+        FileKeyProvider::addKek(Config::keyringPath(), (string) ($args[0] ?? ''));
         Services::reset();
         $this->line(wp_json_encode(Services::vault()->rewrapAll('system:cli')));
         $this->line('Old KEK kept for safety. Retire it with retire-kek after verifying backups.');
@@ -230,7 +215,7 @@ final class Cli
         if ($n > 0 || !isset($assoc['yes'])) {
             \WP_CLI::error($n > 0 ? "$n DEKs still wrapped with $id." : 'Add --yes.');
         }
-        FileKeyProvider::retireKek((string) Config::get('KEYRING_PATH'), $id);
+        FileKeyProvider::retireKek(Config::keyringPath(), $id);
         $this->line('Retired ' . $id);
     }
 
@@ -299,7 +284,7 @@ final class Cli
         } elseif (($args[0] ?? '') === 'off') {
             Lockdown::release();
         }
-        $this->line('Lockdown: ' . (Lockdown::active() ? 'ON' : 'off') . ((string) Config::get('LOCKDOWN_FILE', '') !== '' ? ' (file flag also checked)' : ''));
+        $this->line('Lockdown: ' . (Lockdown::active() ? 'ON' : 'off') . (Config::lockdownFile() !== '' ? ' (file flag also checked)' : ''));
     }
 
     /** @param string[] $args */

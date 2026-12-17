@@ -8,7 +8,7 @@ on:
   pull_request:
   push:
     branches: [main]
-    paths: ['security/**', 'plugins-src/**', '.github/workflows/security-tests.yml']
+    paths: ['security/**', 'plugins-src/**', 'wp-content/mu-plugins/**', '.github/workflows/security-tests.yml']
   workflow_dispatch:
 
 permissions:
@@ -25,23 +25,23 @@ jobs:
           extensions: sodium, gd, pdo_sqlite, pdo_mysql, mysqli, fileinfo
           coverage: none
       - name: PHP syntax check (security + plugin sources)
-        run: find security plugins-src -name '*.php' -not -path '*/vendor/*' -print0 | xargs -0 -n1 php -l > /dev/null
+        run: find security wp-content/mu-plugins plugins-src -name '*.php' -not -path '*/vendor/*' -print0 | xargs -0 -n1 php -l > /dev/null
       - name: PHP 7.4 syntax compatibility
         uses: shivammathur/setup-php@v2
         with:
           php-version: '7.4'
           coverage: none
-      - run: find security/mu-plugins plugins-src -name '*.php' -not -path '*/vendor/*' -not -path '*/tests/*' -print0 | xargs -0 -n1 php -l > /dev/null
+      - run: find wp-content/mu-plugins plugins-src -name '*.php' -print0 | xargs -0 -n1 php -l > /dev/null
       - uses: shivammathur/setup-php@v2
         with:
           php-version: '8.3'
           extensions: sodium, gd, pdo_sqlite, pdo_mysql, mysqli, fileinfo
           coverage: none
       - name: Install test tools
-        working-directory: security/mu-plugins/sorstali-security-core
+        working-directory: security
         run: composer install --no-interaction --no-progress
       - name: Unit tests
-        working-directory: security/mu-plugins/sorstali-security-core
+        working-directory: security
         run: vendor/bin/phpunit --testsuite unit
 
   integration:
@@ -58,7 +58,7 @@ jobs:
       - name: Start MySQL (preinstalled on the runner)
         run: sudo systemctl start mysql
       - name: Install test tools
-        working-directory: security/mu-plugins/sorstali-security-core
+        working-directory: security
         run: composer install --no-interaction --no-progress
       - name: WordPress core + WP-CLI
         run: |
@@ -69,11 +69,11 @@ jobs:
       - name: Build throw-away environment (synthetic data)
         env:
           MYSQL_CMD: mysql -uroot -proot
-        run: bash security/tests/integration/setup-env.sh
+        run: bash security/tests/env/setup-env.sh
       - name: Unit + integration + HTTP regression tests
         run: |
-          cd security/mu-plugins/sorstali-security-core
-          bash ../../tests/integration/run-tests.sh
+          cd security
+          bash tests/env/run-tests.sh
       - name: Test report
         if: always()
         uses: actions/upload-artifact@v4

@@ -1,8 +1,10 @@
 # Telepítési útmutató
 
 **Élesítés csak a projektvezető jóváhagyásával.** Először staging (másolat) oldalon.
-Az új kód szándékosan a `security/` és `plugins-src/` mappában van, így a meglévő `deploy.yml`
-(ami csak a `wp-content/` alá másol) a main-re olvasztáskor **nem** telepíti automatikusan.
+A Security Core a `wp-content/mu-plugins/` alatt van, így a main-re olvasztáskor a meglévő FTPS-telepítés
+felviszi. Bekapcsolt védelem nélkül (wp-config sorok nélkül) csak a Guardian, a RestGuard és a beállító oldal
+fut; adatot nem mozgat. A `sorstali-public` plugint zip-ből kell feltölteni (Bővítmények → Új → Feltöltés),
+mert a médiafájljai nincsenek a repóban. Egyszerű, lépésenkénti változat: `ELESITES_LEPESEK.md`.
 
 ## 1. Előkészítés
 1. Teljes mentés + restore-próba.
@@ -11,7 +13,7 @@ Az új kód szándékosan a `security/` és `plugins-src/` mappában van, így a
 4. Második adatbázis (pl. `sorstali_vault`) + admin user + runtime user.
 
 ## 2. Fájlok
-- `sorstali-security-core.php` és `sorstali-security-core/` → `wp-content/mu-plugins/` (a `tests/`, `vendor/`, `composer.*`, `phpunit.xml.dist` nélkül – a kiadási zip már így készül).
+- `sorstali-security-core.php` és `sorstali-security-core/` → `wp-content/mu-plugins/` (FTPS-sel automatikusan; a tesztek és a fejlesztői eszközök a `security/` mappában maradnak).
 - `sorstali-public` 0.10.0 → `wp-content/plugins/sorstali-public/` (a médiafájlok a 0.9.38-ból maradnak).
 
 ## 3. wp-config.php (értékek a helyszínen, **soha** nem GitHubra)
@@ -50,7 +52,9 @@ SORSTALI_VAULT_ADMIN_PASSWORD='…' wp sorstali-security install \
 wp sorstali-security provision --all
 wp sorstali-security integrity-baseline
 ```
-Cron (wePanel, 5 percenként): `php /home/<user>/public_html/wp-content/mu-plugins/sorstali-security-core/bin/tick.php`
+Cron (wePanel, 5 percenként, ajánlott): `php /home/<user>/public_html/wp-content/mu-plugins/sorstali-security-core/bin/tick.php`
+
+SSH nélkül ugyanezek a lépések a WordPress adminban: **Eszközök → SorsTali Biztonság**. A kulcsgyűrű, a fotók és a vészfék-jelző alapértelmezett helye: a WordPress mappája melletti `sorstali-private/` (a webgyökéren kívül); felülírható a `SORSTALI_PRIVATE_BASE` konstanssal.
 
 ## 5. Fokozatos bekapcsolás
 Lásd DATABASE_MIGRATION.md (shadow → migrate → verify → vault+monitor → cutover → enforce).

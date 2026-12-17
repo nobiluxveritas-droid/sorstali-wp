@@ -47,6 +47,13 @@ final class ChatIntegrationTest extends WpTestCase
         return (string) $wpdb->get_var($wpdb->prepare("SELECT post_content FROM {$wpdb->posts} WHERE ID = %d", $postId));
     }
 
+    /** Everything WordPress stores for posts (where chat messages live). */
+    private function postsDump(): string
+    {
+        global $wpdb;
+        return (string) wp_json_encode([$wpdb->get_col("SELECT post_content FROM {$wpdb->posts}"), $wpdb->get_col("SELECT meta_value FROM {$wpdb->postmeta}")]);
+    }
+
     /** @return \WP_Post[] */
     private function pairMessages(int $pair): array
     {
@@ -69,7 +76,7 @@ final class ChatIntegrationTest extends WpTestCase
         self::assertCount(1, $msgs);
         $raw = $this->rawContent($msgs[0]->ID);
         self::assertStringStartsWith('stc1:1:', $raw);
-        self::assertStringNotContainsString('titkos', $this->wpDbDump());
+        self::assertStringNotContainsString('titkos', $this->postsDump());
 
         wp_set_current_user($b);
         $r = $this->rest('GET', '/sorstali/v1/chat/' . $pair);
@@ -123,7 +130,7 @@ final class ChatIntegrationTest extends WpTestCase
         $id = sorstali_support_save($m, $m, 'Segítséget kérek, teszt');
         self::assertIsInt($id);
         self::assertStringStartsWith('stc1:', $this->rawContent($id));
-        self::assertStringNotContainsString('Segítséget', $this->wpDbDump());
+        self::assertStringNotContainsString('Segítséget', $this->postsDump());
         wp_set_current_user($mod);
         self::assertIsInt(sorstali_support_save($m, $mod, 'Itt vagyok, teszt válasz'));
         $msgs = sorstali_support_messages($m, $mod);

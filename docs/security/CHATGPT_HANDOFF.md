@@ -9,13 +9,14 @@ Változás: a `claude/project-thread-2l9uuk` ág / a csatolt `sorstali-security-
 
 | Terület | Fájlok |
 |---|---|
-| Kripto és kulcsok | `security/mu-plugins/sorstali-security-core/src/Crypto/*` |
+| Kripto és kulcsok | `wp-content/mu-plugins/sorstali-security-core/src/Crypto/*` |
 | Vault, Policy, blob | `src/Vault/*`, `src/Files/*` |
 | Napló, riasztás | `src/Audit/*`, `src/Alarm/*` |
 | WordPress-integráció | `src/WP/*` (ChatCrypto, ChatMigration, MetaBridge, Context, Relations, Photos, RestGuard, Guardian, Migration, Privacy, Cli) |
-| Loader | `security/mu-plugins/sorstali-security-core.php` |
+| Loader | `wp-content/mu-plugins/sorstali-security-core.php` |
+| Beállító / állapot oldal | `src/WP/SetupAdmin.php` |
 | Plugin-változások | `git diff 25b8b64 -- plugins-src/` (account.php, admin-members.php, member.php, sorstali-public.php, RapidChat törlés) |
-| Tesztek | `security/mu-plugins/sorstali-security-core/tests/**`, `security/tests/integration/*` |
+| Tesztek | `security/tests/{Unit,Integration,Support}`, környezet: `security/tests/env/*` |
 | Dokumentáció | `docs/security/*` |
 
 ## Konkrét kérdések a reviewernek
@@ -43,12 +44,12 @@ Változás: a `claude/project-thread-2l9uuk` ág / a csatolt `sorstali-security-
 ## Tesztek futtatása
 ```bash
 # Unit (SQLite, gyors)
-cd security/mu-plugins/sorstali-security-core && composer install && vendor/bin/phpunit --testsuite unit
+cd security && composer install && vendor/bin/phpunit --testsuite unit
 # Teljes (WordPress 7.2 + MariaDB/MySQL, szintetikus adat)
-bash security/tests/integration/setup-env.sh   # WP_DIR, WP_CLI, MYSQL_CMD env változókkal
-cd security/mu-plugins/sorstali-security-core && bash ../../tests/integration/run-tests.sh
+bash security/tests/env/setup-env.sh   # WP_DIR, WP_CLI, MYSQL_CMD env változókkal
+cd security && bash tests/env/run-tests.sh
 ```
-Eredmény (2026-12-17): 123 teszt, 1575 állítás, 0 hiba – részletek: `SECURITY_TEST_RESULTS.md`.
+Eredmény (2026-12-17): 126 teszt, 1590 állítás, 0 hiba – részletek: `SECURITY_TEST_RESULTS.md`.
 A GitHub Actions `security-tests.yml` ugyanezt futtatja minden PR-en (MySQL 8-cal).
 
 ## A csomag nem tartalmaz

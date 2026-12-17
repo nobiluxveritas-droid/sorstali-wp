@@ -4,8 +4,8 @@
 set -uo pipefail
 REPO="$(cd "$(dirname "$0")/../../.." && pwd)"
 WP_DIR="${WP_DIR:-/tmp/wpenv/wp}"
-PKG="$REPO/security/mu-plugins/sorstali-security-core"
-FIX="$REPO/security/tests/integration/fixtures"
+PKG="$REPO/security"
+FIX="$REPO/security/tests/env/fixtures"
 export ST_WP_DIR="$WP_DIR" ST_WEBHOOK_LOG="${ST_WEBHOOK_LOG:-/tmp/st-webhook.log}"
 export ST_HTTP_BASE=http://127.0.0.1:8089 ST_HTTP_BASE_2FA=http://127.0.0.1:8091
 export SORSTALI_CHAT_KEY="$(php -r 'echo base64_encode(str_repeat("B", 32));')"

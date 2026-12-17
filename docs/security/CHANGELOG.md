@@ -1,8 +1,14 @@
 # Változásnapló
 
 ## Javasolt verziók
-- **sorstali-public 0.10.0** (most: `0.10.0-rc2`) – minor emelés: új függőség (Security Core), adattárolás változik, RapidChat-kód eltávolítva.
-- **SorsTali Security Core 0.1.0** (most: `0.1.0-rc2`) – új mu-plugin.
+- **sorstali-public 0.10.0** (most: `0.10.0-rc3`) – minor emelés: új függőség (Security Core), adattárolás változik, RapidChat-kód eltávolítva.
+- **SorsTali Security Core 0.1.0** (most: `0.1.0-rc3`) – új mu-plugin.
+
+## sorstali-public 0.10.0-rc3 / Security Core 0.1.0-rc3 (2026-12-17)
+- Beállító és állapot oldal (Eszközök → SorsTali Biztonság): ellenőrzés, gombos bekapcsolás SSH nélkül, titkosítás- és chat-szál állapot (csak darabszámok és a tárolt titkosított forma), próbariasztás.
+- A Security Core a `wp-content/mu-plugins/` alá költözött (az FTPS-telepítés viszi); a tesztek és fejlesztői eszközök a `security/` mappában.
+- A privát mappa (kulcsgyűrű, fotók, vészfék) alapértelmezése: a WordPress melletti `sorstali-private/`.
+- Élesítési útmutató és élő teszt ellenőrző lista (`ELESITES_LEPESEK.md`, `ELO_TESZT_ELLENORZO_LISTA.md`).
 
 ## sorstali-public 0.10.0-rc2 / Security Core 0.1.0-rc2 (2026-12-17)
 - **Chat-titkosítás:** páros és support chat beszélgetésenkénti kulccsal (Vault séma v2: `stv_channels`), csak résztvevők nyithatják meg, admin sem; régi üzenetek olvashatók maradnak; `migrate-chat`, `verify-chat`, `rollback-chat`, `rotate-chat` parancsok; pár törlésekor kriptográfiai törlés.

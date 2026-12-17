@@ -2,7 +2,7 @@
 declare(strict_types=1);
 
 /**
- * Loads the throw-away WordPress built by security/tests/integration/setup-env.sh.
+ * Loads the throw-away WordPress built by security/tests/env/setup-env.sh.
  * Skips the integration suite when ST_WP_DIR is not set.
  */
 $wpDir = getenv('ST_WP_DIR') ?: '';
@@ -22,4 +22,10 @@ $GLOBALS['wp_filter']['pre_option_sorstali_maintenance_home'][10][] = ['function
 require $wpDir . '/wp-load.php';
 require_once ABSPATH . 'wp-admin/includes/user.php';
 require_once ABSPATH . 'wp-admin/includes/file.php';
+// wp_die() must not end the test process.
+add_filter('wp_die_handler', static function () {
+    return static function ($message) {
+        throw new \RuntimeException('wp_die: ' . (is_string($message) ? $message : 'error'));
+    };
+});
 return true;

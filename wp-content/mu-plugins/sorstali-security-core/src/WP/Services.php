@@ -118,7 +118,7 @@ final class Services
             return self::$vault;
         }
         try {
-            $keys = new FileKeyProvider((string) Config::get('KEYRING_PATH', ''), Config::webRoot());
+            $keys = new FileKeyProvider(Config::keyringPath(), Config::webRoot());
         } catch (\SorsTali\Security\Crypto\CryptoException $e) {
             self::raise('KEY_ACCESS_ANOMALY', 'vault', 'A kulcstár nem olvasható', ['code' => $e->getMessage()], 'keyring|' . $e->getMessage());
             throw new VaultException('unavailable', $e->getMessage());
@@ -130,7 +130,7 @@ final class Services
         ]));
         $vault = new Vault(self::db(), $keys, $policy, self::audit(), self::alarm(),
             Config::policyMode() === 'enforce' ? Vault::MODE_ENFORCE : Vault::MODE_MONITOR, self::prefix());
-        $dir = (string) Config::get('PRIVATE_DIR', '');
+        $dir = Config::privateDir();
         if ($dir !== '') {
             $vault->setBlobStorage(new FileBlobStorage($dir, Config::webRoot()));
         }

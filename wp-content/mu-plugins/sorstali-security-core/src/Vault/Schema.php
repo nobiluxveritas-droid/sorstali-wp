@@ -129,6 +129,37 @@ final class Schema
         ];
     }
 
+    /** Create or upgrade the schema (idempotent) and record its version. */
+    public static function install(\PDO $db, string $prefix = 'stv_'): void
+    {
+        $driver = (string) $db->getAttribute(\PDO::ATTR_DRIVER_NAME);
+        foreach (self::statements($driver, $prefix) as $sql) {
+            try {
+                $db->exec($sql);
+            } catch (\PDOException $e) {
+                if (strpos($e->getMessage(), 'Duplicate key name') === false && strpos($e->getMessage(), 'already exists') === false) {
+                    throw $e;
+                }
+            }
+        }
+        try {
+            $db->prepare('INSERT INTO ' . $prefix . 'meta (k, v) VALUES (?, ?)')->execute(['schema_version', (string) self::VERSION]);
+        } catch (\PDOException $e) {
+            $db->prepare('UPDATE ' . $prefix . 'meta SET v = ? WHERE k = ?')->execute([(string) self::VERSION, 'schema_version']);
+        }
+    }
+
+    public static function installedVersion(\PDO $db, string $prefix = 'stv_'): int
+    {
+        try {
+            $st = $db->prepare('SELECT v FROM ' . $prefix . 'meta WHERE k = ?');
+            $st->execute(['schema_version']);
+            return (int) $st->fetchColumn();
+        } catch (\PDOException $e) {
+            return 0;
+        }
+    }
+
     /**
      * Grants for the runtime account. The audit log gets no UPDATE/DELETE, so
      * even someone holding the runtime DB password cannot rewrite history
