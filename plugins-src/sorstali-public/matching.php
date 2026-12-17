@@ -13,7 +13,8 @@ function sorstali_matching_rules(): array {
 function sorstali_candidate(int $id): ?array {
     $direction = sorstali_matching_direction($id);
     if ($direction === null || get_user_meta($id, '_sorstali_onboarding_approved', true) !== '1'
-        || !sorstali_support_member_ready($id)) {
+        || !sorstali_support_member_ready($id)
+        || sorstali_member_suspended($id)) {
         return null;
     }
     $profile = get_user_meta($id, '_sorstali_member_profile', true);

@@ -33,6 +33,7 @@ function sorstali_mark_proof_verified(int $id): void {
         if (get_user_meta($id, '_sorstali_proof_verified_at', true)) {
             delete_user_meta($id, '_sorstali_photo_proof');
             delete_user_meta($id, '_sorstali_proof_uploaded_at');
+            sorstali_proof_forget($id);
         }
     }
 }
@@ -61,6 +62,7 @@ add_action('sorstali_retention_cleanup', static function () {
                 add_user_meta($id, '_sorstali_proof_uploaded_at', $now, true);
             } elseif ($uploaded <= $cutoff && delete_user_meta($id, '_sorstali_photo_proof', $proof)) {
                 delete_user_meta($id, '_sorstali_proof_uploaded_at', $uploaded);
+                sorstali_proof_forget($id);
             }
         }
 
