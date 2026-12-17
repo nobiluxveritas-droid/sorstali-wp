@@ -30,6 +30,9 @@ PDO-kapcsolat helyett egy API-kliens cseréjével lehessen átállni.
 - `subject_id`: véletlen UUIDv4 (nem sorszám, nem a WP user ID).
 - Belső kód: 20 karakter, CSPRNG, elutasításos mintavétel (torzításmentes), 62 jeles ábécé (A–Z, a–z, 0–9), kb. 119 bit.
 
+## Chat-titkosítás
+Minden beszélgetés (`pair:<pár id>`, `support:<tag id>`) saját 256 bites kulcsot kap, a KEK csomagolja, a `stv_deks`-ben a beszélgetés véletlen UUID-ja alatt. Az üzenet a `post_content`-ben `stc1:<verzió>:<base64>` alakban áll. AAD: beszélgetés UUID + kulcsverzió + kötés (pár: pár id + szerző; support: tag + moderátor + szerző). A résztvevőket a Security Core olvassa ki a szerveroldali adatokból (pár post meta, support moderátor opció), nem a hívótól. Csak résztvevő (`chat` cél) és a CLI-migráció nyithat meg beszélgetést; adminisztrátor és moderátor nem olvashat páros chatet. Monitor módban is tilt. Óránként legfeljebb 60 különböző beszélgetés, felette P1. Pár törlésekor kriptográfiai törlés.
+
 ## Hozzáférés-szabályozás (Policy)
 Minden olvasás/írás egy **céllal** történik: `self`, `pair_view`, `moderation`, `matching`, `system`,
 `dsar_export`, `break_glass`, `migration`, `registration`. A Context a kérésből vezeti le (CLI → migration,

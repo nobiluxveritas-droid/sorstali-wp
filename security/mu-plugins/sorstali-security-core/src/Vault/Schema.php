@@ -10,7 +10,7 @@ namespace SorsTali\Security\Vault;
  */
 final class Schema
 {
-    public const VERSION = 1;
+    public const VERSION = 2;
 
     /** @return string[] */
     public static function statements(string $driver, string $prefix = 'stv_'): array
@@ -40,6 +40,14 @@ final class Schema
                 status VARCHAR(16) NOT NULL,
                 created_at BIGINT NOT NULL,
                 PRIMARY KEY (subject_uuid, dek_version)
+            )$engine",
+            // v2: conversations (pair chat, support chat). Their keys live in deks under channel_uuid.
+            "CREATE TABLE IF NOT EXISTS {$p}channels (
+                channel VARCHAR(64) NOT NULL PRIMARY KEY,
+                channel_uuid CHAR(36) NOT NULL UNIQUE,
+                status VARCHAR(16) NOT NULL DEFAULT 'active',
+                created_at BIGINT NOT NULL,
+                updated_at BIGINT NOT NULL
             )$engine",
             "CREATE TABLE IF NOT EXISTS {$p}records (
                 subject_uuid CHAR(36) NOT NULL,
@@ -137,6 +145,7 @@ final class Schema
             "GRANT SELECT, INSERT, UPDATE ON {$t('subjects')} TO $u",
             "GRANT SELECT, INSERT, UPDATE ON {$t('deks')} TO $u",
             "GRANT SELECT, INSERT, UPDATE ON {$t('records')} TO $u",
+            "GRANT SELECT, INSERT, UPDATE ON {$t('channels')} TO $u",
             "GRANT SELECT, INSERT, DELETE ON {$t('blind_index')} TO $u",
             "GRANT SELECT, INSERT ON {$t('audit')} TO $u",
             "GRANT SELECT, INSERT, UPDATE ON {$t('incidents')} TO $u",

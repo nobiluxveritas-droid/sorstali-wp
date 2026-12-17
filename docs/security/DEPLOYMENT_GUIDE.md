@@ -24,7 +24,7 @@ define('SORSTALI_PRIVATE_DIR', '/home/<user>/sorstali-private/photos');
 define('SORSTALI_LOCKDOWN_FILE', '/home/<user>/sorstali-private/LOCKDOWN');
 define('SORSTALI_VAULT_MODE', 'off');        // off → shadow → vault
 define('SORSTALI_VAULT_POLICY', 'monitor');  // monitor → enforce
-define('SORSTALI_REQUIRE_2FA', 'report');    // report → enforce (döntés kell)
+define('SORSTALI_REQUIRE_2FA', 'enforce');   // döntés: mindenkinek kötelező. ELŐTTE a WP 2FA-ban minden szerepkörre kötelezővé tenni!
 define('SORSTALI_CSP_MODE', 'report');
 define('SORSTALI_OUTBOUND_MODE', 'report');
 // Riasztás – csak jóváhagyott címzettekkel:
@@ -32,7 +32,7 @@ define('SORSTALI_ALARM_WEBHOOK_URL', '');            // https://…
 define('SORSTALI_ALARM_WEBHOOK_SECRET', '');         // ≥32 karakter
 define('SORSTALI_ALARM_ESCALATION_WEBHOOK_URL', '');
 define('SORSTALI_ALARM_ESCALATION_WEBHOOK_SECRET', '');
-define('SORSTALI_ALARM_EMAILS', '');                 // vesszővel elválasztva
+define('SORSTALI_ALARM_EMAILS', 'info@sorstali.hu'); // jóváhagyott címzett
 define('SORSTALI_HEARTBEAT_URL', '');
 define('SORSTALI_HEARTBEAT_SECRET', '');
 ```
@@ -56,6 +56,9 @@ Cron (wePanel, 5 percenként): `php /home/<user>/public_html/wp-content/mu-plugi
 Lásd DATABASE_MIGRATION.md (shadow → migrate → verify → vault+monitor → cutover → enforce).
 Minden lépés után: `wp sorstali-security status`, `audit-verify`, incidenspanel (Eszközök → SorsTali Alarm).
 
-## 6. Riasztás élesítése
+## 6. Chatek átállítása
+Vault módban az új üzenetek már beszélgetésenkénti kulccsal készülnek. A régiekhez: `migrate-chat --dry-run`, `migrate-chat`, `verify-chat` (DATABASE_MIGRATION.md 9–11. lépés).
+
+## 7. Riasztás élesítése
 Címzettek és csatorna jóváhagyása után: `SORSTALI_ALARM_TEST_ALLOWED=1` ideiglenesen, `wp sorstali-security alarm-test`,
 kézbesítés ellenőrzése, majd a teszt-engedély visszavétele.

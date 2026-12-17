@@ -28,8 +28,8 @@ Böngésző ──HTTPS──> WordPress (PHP)
 | Profilkép / galéria | /fiok/kepek feltöltés | usermeta, közös kulcs | privát fájl, DEK(tag), EXIF nélkül | self; pár; moderátor |
 | Igazoló szelfi | /fiok/kepek | usermeta, közös kulcs | privát fájl, DEK(tag) | self; moderátor (párnak **soha**) |
 | Kereső index | admin tagkeresés | LIKE a nyílt adaton | HMAC vak index (név-token, E.164) | staff |
-| Páros chat | REST chat | posts, közös kulcs | **változatlan (F-05)** | pár |
-| Support chat | support-chat | posts, közös kulcs | **változatlan (F-05)** | tag + moderátor |
+| Páros chat | REST chat | posts, közös kulcs | posts: `stc1:` ciphertext, kulcs beszélgetésenként a Vaultban | csak a pár két tagja (admin sem) |
+| Support chat | support-chat | posts, közös kulcs | posts: `stc1:` ciphertext, kulcs tagonként a Vaultban | a tag + a beállított support moderátor |
 | Kapcsolati űrlap | /forms/contact | e-mail + Fluent | változatlan | info@ |
 | Riasztás | Alarm | – | stv_incidents (PII-mentes) → webhook/e-mail | jóváhagyott címzettek |
 | Napló | minden Vault-hozzáférés | – | stv_audit (pszeudonim azonosítók, redaktált részletek) | admin (WP-CLI / incidenspanel) |

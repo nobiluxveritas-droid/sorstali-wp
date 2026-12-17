@@ -7,7 +7,7 @@
 | Igazoló szelfi | Személyazonosító | Titkosított fájl webgyökéren kívül |
 | Profil (név, telefon, születés, település) | Személyes | Vault |
 | Profil- és galériaképek | Személyes | Titkosított fájl |
-| Páros/support chat | Bizalmas | **WP posts, közös kulcs (F-05, nyitott)** |
+| Páros/support chat | Bizalmas | WP posts-ban ciphertext, beszélgetésenkénti kulcs a Vaultban |
 | Párosítási gráf (ki kivel) | Bizalmas | WP posts/postmeta (nyílt) |
 | E-mail, jelszóhash | Személyes / hitelesítő | WP `users` (WP core) |
 | KEK (kulcsgyűrű), blind-index kulcs | Titok | Fájl webgyökéren kívül (A) / KMS (B) |
@@ -26,11 +26,11 @@
 
 | # | Forgatókönyv | STRIDE | Védelem ebben a változatban | Maradék kockázat |
 |---|---|---|---|---|
-| S1 | T4a: SQLi a WP DB-ben, teljes `wp_usermeta` dump | I | Érzékeny mezők csak marker (`st-vault:v1`) a WP DB-ben; a Vault külön DB-ben, a WP DB-user nem éri el (teszt) | Chat (F-05), párosítási gráf, e-mailek továbbra is kiszivárognak |
+| S1 | T4a: SQLi a WP DB-ben, teljes `wp_usermeta` dump | I | Érzékeny mezők csak marker (`st-vault:v1`) a WP DB-ben; a Vault külön DB-ben, a WP DB-user nem éri el (teszt) | Párosítási gráf (ki kivel), e-mailek továbbra is kiszivárognak; a chat csak ciphertext |
 | S2 | T4a: SQLi a Vault DB-hez is | I | Rekordok XChaCha20-Poly1305-tel titkosítva, a DEK-ek KEK-kel csomagolva, a KEK nincs DB-ben | – |
 | S3 | T4b: PHP-kódfuttatás a WP-folyamatban | I, E | **A változatban nem megelőzhető**: a folyamat olvashatja a kulcsgyűrűt és a Vault DB jelszót. Észlelés: Guardian (bővítmény/fájl/jog változás → P1/P2), kvóták (tömeges olvasás → P1), integritás-ellenőrzés, heartbeat | Csak a B változat (külön futtatókörnyezet/KMS, csak szűk API) adja meg az elkülönítést |
 | S4 | T2: IDOR – más tag fotója `/fiok/kepek?member=X` | I | Objektumszintű policy (`pair_view` csak élő, jóváhagyott páron belül; igazoló szelfi soha), P3 `FORBIDDEN_OBJECT_ACCESS` | – |
-| S5 | T2: titkosított érték átmásolása másik taghoz | T | AAD köti alany UUID-hoz, mezőhöz, DEK-verzióhoz → visszafejtés hibát dob, sorozatnál P1 | Chatben nyitott |
+| S5 | T2: titkosított érték átmásolása másik taghoz | T | AAD köti alany UUID-hoz, mezőhöz, DEK-verzióhoz; chatnél beszélgetéshez és szerzőhöz → visszafejtés hibát dob, sorozatnál P1 | – |
 | S6 | T3: admin végiglapozza a tagokat | I | Célhoz kötött hozzáférés, óránkénti kvóta, P1 `BULK_SENSITIVE_READ`, napló minden hozzáférésről | Kvótán belüli lassú lopás → napló-elemzés szükséges |
 | S7 | T3: jogemelés (új admin, szerepkör-váltás) | E | Guardian P1 `PRIVILEGE_ESCALATION`, munkamenetek visszavonása szerepkör-változáskor | – |
 | S8 | T4c: védő bővítmény kikapcsolása (WP 2FA, Loginizer, Kadence) | T | P1 `PROTECTION_DISABLED` | – |

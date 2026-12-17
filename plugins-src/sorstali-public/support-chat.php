@@ -97,20 +97,29 @@ function sorstali_support_save(int $member, int $actor, $text) {
     if (!sorstali_support_permission($member, $actor)) {
         return new WP_Error('chat_unavailable', 'Ez a beszélgetés nem elérhető.', ['status' => 403]);
     }
+    $sealed_chat = function_exists('sorstali_security_chat_enabled') && sorstali_security_chat_enabled();
     $key = sorstali_support_key();
-    if (!$key) {
+    if (!$sealed_chat && !$key) {
         return new WP_Error('chat_unavailable', 'A közvetítői chat jelenleg nem elérhető.', ['status' => 503]);
     }
     $text = is_string($text) ? trim($text) : '';
     if ($text === '' || strlen($text) > 8000 || !preg_match('//u', $text)) {
         return new WP_Error('invalid_message', 'Írj üzenetet, legfeljebb 2000 karakterben.', ['status' => 400]);
     }
-    $nonce = random_bytes(SODIUM_CRYPTO_SECRETBOX_NONCEBYTES);
     $moderator = sorstali_support_moderator();
-    $payload = $member . ':' . $moderator . ':' . $actor . ':' . $text;
+    if ($sealed_chat) {
+        $content = sorstali_security_chat_seal('support:' . $member, sorstali_security_chat_bind_support($member, $moderator, $actor), $text);
+        if (is_wp_error($content)) {
+            return $content;
+        }
+    } else {
+        $nonce = random_bytes(SODIUM_CRYPTO_SECRETBOX_NONCEBYTES);
+        $payload = $member . ':' . $moderator . ':' . $actor . ':' . $text;
+        $content = base64_encode($nonce . sodium_crypto_secretbox($payload, $nonce, $key));
+    }
     $id = wp_insert_post([
         'post_type' => 'sorstali_support_msg', 'post_status' => 'private',
-        'post_author' => $actor, 'post_content' => base64_encode($nonce . sodium_crypto_secretbox($payload, $nonce, $key)),
+        'post_author' => $actor, 'post_content' => $content,
         'meta_input' => ['_sorstali_support_member' => $member, '_sorstali_support_moderator' => $moderator],
     ], true);
     if (!$id || is_wp_error($id)) {
@@ -184,8 +193,9 @@ function sorstali_support_messages(int $member, int $actor) {
     if (!sorstali_support_permission($member, $actor)) {
         return new WP_Error('chat_unavailable', 'Ez a beszélgetés nem elérhető.', ['status' => 403]);
     }
+    $sealed_chat = function_exists('sorstali_security_chat_enabled') && sorstali_security_chat_enabled();
     $key = sorstali_support_key();
-    if (!$key) {
+    if (!$sealed_chat && !$key) {
         return new WP_Error('chat_unavailable', 'A közvetítői chat jelenleg nem elérhető.', ['status' => 503]);
     }
     $moderator = sorstali_support_moderator();
@@ -199,6 +209,18 @@ function sorstali_support_messages(int $member, int $actor) {
     ]);
     $messages = [];
     foreach (array_reverse($posts) as $post) {
+        if (function_exists('sorstali_security_chat_is_sealed') && sorstali_security_chat_is_sealed($post->post_content)) {
+            $text = sorstali_security_chat_open('support:' . $member,
+                sorstali_security_chat_bind_support($member, $moderator, (int) $post->post_author), $post->post_content);
+            if ($text !== null) {
+                $messages[] = ['id' => $post->ID, 'mine' => (int) $post->post_author === $actor, 'text' => $text,
+                    'time' => get_post_time('c', true, $post)];
+            }
+            continue;
+        }
+        if (!$key) {
+            continue;
+        }
         $raw = base64_decode($post->post_content, true);
         $n = SODIUM_CRYPTO_SECRETBOX_NONCEBYTES;
         if (!is_string($raw) || strlen($raw) < $n + SODIUM_CRYPTO_SECRETBOX_MACBYTES) {

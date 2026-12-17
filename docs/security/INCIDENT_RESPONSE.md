@@ -16,7 +16,10 @@ Kézbesítési hiba: újrapróbálás (30 s, 2 p, 8 p, 30 p, 1 óra…), és P2 
 Az értesítés tartalma: incidens-azonosító, súlyosság, típus, komponens, környezet, UTC + budapesti idő,
 állapot, következő lépés. **Nincs** benne név, e-mail, telefon, teljes IP, kérdőív, kép, üzenet, token, kulcs.
 
-## Csatornák (jóváhagyásra vár)
+## Csatornák
+
+Döntés (2026-12-17): riasztás e-mailben az **info@sorstali.hu** címre. Javasolt kiegészítés: ingyenes külső heartbeat-figyelő (pl. healthchecks.io), amely szintén az info@ címre ír, ha az oldal elhallgat. Tesztlevél csak külön jóváhagyással.
+
 - Webhook (HMAC-SHA256 aláírt, csak HTTPS) – pl. Google Chat / Slack / saját fogadó.
 - Eszkalációs webhook (második személy vagy SMS-átjáró – fizetős szolgáltatás csak jóváhagyással).
 - E-mail (WordPress `wp_mail`, FluentSMTP) – nem lehet az egyetlen csatorna.

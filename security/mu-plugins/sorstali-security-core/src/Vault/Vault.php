@@ -56,6 +56,10 @@ final class Vault
     private $decryptFailures = 0;
     /** @var BlobStorage|null */
     private $blobs;
+    /** @var array<string,array<string,mixed>> */
+    private $channelCache = [];
+    /** @var array<string,bool> */
+    private $channelSeen = [];
 
     public function __construct(PDO $db, KeyProvider $keys, Policy $policy, AuditLog $audit, ?Alarm $alarm = null,
                                 string $mode = self::MODE_ENFORCE, string $prefix = 'stv_')
@@ -448,6 +452,207 @@ final class Vault
     }
 
     /** @return array<string,mixed> */
+    // --- Conversations (pair chat, support chat) ---------------------------------------
+    //
+    // Every conversation ("channel", e.g. "pair:123", "support:45") has its own
+    // random 256-bit key, wrapped by the KEK like a member DEK and stored in
+    // deks under the channel's random uuid. Messages are sealed with
+    // XChaCha20-Poly1305; the AAD binds channel uuid, key version and the
+    // caller's binding string (author, participants), so a message moved to
+    // another conversation or re-attributed to another author fails to open.
+    // The caller passes the participants it read from authoritative server
+    // state; only participants (purpose chat), the CLI migration and an audited
+    // break-glass read may open a channel. Monitor mode does not apply here:
+    // cross-conversation access is always denied.
+
+    public const CHANNEL_PREFIX = 'stc1:';
+
+    /** @param int[] $participants */
+    public function channelSeal(AccessContext $ctx, string $channel, array $participants, string $bind, string $plaintext): string
+    {
+        $c = $this->authorizeChannel($ctx, $channel, $participants, Policy::WRITE);
+        [$version, $key] = $this->activeDek($c['channel_uuid']);
+        $ct = Aead::encrypt($plaintext, self::channelAad($c['channel_uuid'], $version, $bind), $key);
+        $this->channelAudit($ctx, 'chat:write', $c['channel_uuid']);
+        return self::CHANNEL_PREFIX . $version . ':' . base64_encode($ct);
+    }
+
+    /** @param int[] $participants */
+    public function channelOpen(AccessContext $ctx, string $channel, array $participants, string $bind, string $sealed): string
+    {
+        if (!preg_match('/^stc1:([0-9]{1,6}):([A-Za-z0-9+\/=]+)$/D', $sealed, $m)) {
+            throw new VaultException('integrity', 'channel_format');
+        }
+        $c = $this->authorizeChannel($ctx, $channel, $participants, Policy::READ);
+        $version = (int) $m[1];
+        $blob = base64_decode($m[2], true);
+        try {
+            if ($blob === false) {
+                throw new CryptoException('bad_encoding');
+            }
+            $pt = Aead::decrypt($blob, self::channelAad($c['channel_uuid'], $version, $bind), $this->dek($c['channel_uuid'], $version));
+        } catch (CryptoException $e) {
+            $this->integrityFailure($ctx, $c['channel_uuid'], 'chat', $e->getMessage());
+            throw new VaultException('integrity', 'message_rejected');
+        }
+        $this->channelAudit($ctx, 'chat:read', $c['channel_uuid']);
+        return $pt;
+    }
+
+    public static function isSealedMessage(string $value): bool
+    {
+        return strncmp($value, self::CHANNEL_PREFIX, strlen(self::CHANNEL_PREFIX)) === 0;
+    }
+
+    /** New key version for a conversation; older versions stay readable until shredded. */
+    public function channelRotate(string $channel, string $actor): int
+    {
+        $c = $this->channel($channel, false);
+        if (!$c || $c['status'] !== 'active') {
+            throw new VaultException('denied', 'no_channel');
+        }
+        [$version] = $this->activeDek($c['channel_uuid']);
+        $this->insertDek($c['channel_uuid'], $version + 1, time());
+        $this->audit->append($actor, 'key:channel_rotate', $c['channel_uuid'], AccessContext::SYSTEM, 'allow', '', ['dek_version' => $version + 1]);
+        return $version + 1;
+    }
+
+    /** Crypto-shred a conversation: every stored message of it becomes unreadable, also in backups. */
+    public function channelShred(string $channel, string $actor): bool
+    {
+        $c = $this->channel($channel, false);
+        if (!$c) {
+            return false;
+        }
+        $now = time();
+        $this->db->beginTransaction();
+        try {
+            $this->db->prepare("UPDATE {$this->p}deks SET wrapped = NULL, status = 'destroyed' WHERE subject_uuid = ?")->execute([$c['channel_uuid']]);
+            $this->db->prepare("UPDATE {$this->p}channels SET status = 'shredded', updated_at = ? WHERE channel = ?")->execute([$now, $channel]);
+            $this->audit->append($actor, 'channel:shred', $c['channel_uuid'], AccessContext::SYSTEM, 'allow', '');
+            $this->db->commit();
+        } catch (\Throwable $e) {
+            $this->db->rollBack();
+            throw new VaultException('unavailable', 'shred_failed', $e);
+        }
+        $this->channelCache = [];
+        $this->dekCache = [];
+        return true;
+    }
+
+    public static function channelAad(string $uuid, int $version, string $bind): string
+    {
+        return Aead::aad('sorstali-chat-v1', $uuid, (string) $version, $bind);
+    }
+
+    /** @param int[] $participants @return array<string,mixed> */
+    private function authorizeChannel(AccessContext $ctx, string $channel, array $participants, string $op): array
+    {
+        if (!preg_match('/^(pair|support):[1-9][0-9]{0,18}$/D', $channel)) {
+            throw new VaultException('denied', 'bad_channel');
+        }
+        $participants = array_values(array_unique(array_filter(array_map('intval', $participants))));
+        $label = $op . ':chat';
+        if ($this->lockdown && $ctx->purpose !== AccessContext::MIGRATION) {
+            $this->deny($ctx, $channel, $label, 'lockdown', true);
+        }
+        switch ($ctx->purpose) {
+            case AccessContext::CHAT:
+                $ok = $ctx->actorWpId > 0 && count($participants) >= 2 && in_array($ctx->actorWpId, $participants, true);
+                $reason = 'not_participant';
+                break;
+            case AccessContext::MIGRATION:
+                $ok = $ctx->actorWpId === 0 && strpos($ctx->actor, 'system:') === 0;
+                $reason = 'migration_cli_only';
+                break;
+            case AccessContext::BREAK_GLASS:
+                $ok = $op === Policy::READ && $ctx->isAdmin() && $ctx->recentAuth && strlen(trim($ctx->reason)) >= 10;
+                $reason = 'break_glass_requirements';
+                break;
+            default:
+                $ok = false;
+                $reason = 'chat_purpose_required';
+        }
+        if (!$ok) {
+            $this->deny($ctx, $channel, $label, $reason, true);
+        }
+        $c = $this->channel($channel, $op === Policy::WRITE);
+        if (!$c) {
+            throw new VaultException('denied', 'no_channel');
+        }
+        if ($c['status'] !== 'active') {
+            $this->deny($ctx, $c['channel_uuid'], $label, 'channel_' . $c['status'], true);
+        }
+        if ($op === Policy::READ && $ctx->purpose !== AccessContext::MIGRATION) {
+            $this->checkChannelVolume($ctx, $c['channel_uuid']);
+        }
+        if ($ctx->purpose === AccessContext::BREAK_GLASS && $this->alarm) {
+            $this->alarm->raise('BREAK_GLASS_ACCESS', 'vault', 'Vészhozzáférés beszélgetéshez', ['purpose' => $ctx->purpose],
+                $ctx->correlationId, 'breakglass|' . $ctx->actor);
+        }
+        return $c;
+    }
+
+    /** @return array<string,mixed>|null */
+    private function channel(string $channel, bool $create): ?array
+    {
+        if (isset($this->channelCache[$channel])) {
+            return $this->channelCache[$channel];
+        }
+        $st = $this->db->prepare("SELECT channel, channel_uuid, status FROM {$this->p}channels WHERE channel = ?");
+        $st->execute([$channel]);
+        $row = $st->fetch(PDO::FETCH_ASSOC) ?: null;
+        if (!$row && $create) {
+            $uuid = IdentityGenerator::subjectId();
+            $now = time();
+            $this->db->beginTransaction();
+            try {
+                $this->db->prepare("INSERT INTO {$this->p}channels (channel, channel_uuid, status, created_at, updated_at) VALUES (?,?,?,?,?)")
+                    ->execute([$channel, $uuid, 'active', $now, $now]);
+                $this->insertDek($uuid, 1, $now);
+                $this->audit->append('system:vault', 'channel:create', $uuid, AccessContext::SYSTEM, 'allow', '',
+                    ['dek_version' => 1, 'kek_id' => $this->keys->activeKekId()]);
+                $this->db->commit();
+            } catch (\PDOException $e) {
+                $this->db->rollBack(); // concurrent creation: read the winner below
+            }
+            $st->execute([$channel]);
+            $row = $st->fetch(PDO::FETCH_ASSOC) ?: null;
+        }
+        if ($row) {
+            $this->channelCache[$channel] = $row;
+        }
+        return $row;
+    }
+
+    private function channelAudit(AccessContext $ctx, string $action, string $uuid): void
+    {
+        $k = $action . '|' . $ctx->actor . '|' . $uuid;
+        if (isset($this->channelSeen[$k])) {
+            return; // one audit row per conversation and action per request, not per message
+        }
+        $this->channelSeen[$k] = true;
+        $this->audit->append($ctx->actor, $action, $uuid, $ctx->purpose, 'allow', $ctx->correlationId);
+    }
+
+    private function checkChannelVolume(AccessContext $ctx, string $uuid): void
+    {
+        $key = 'chan|' . $ctx->actor . '|' . $uuid;
+        if (isset($this->seen[$key])) {
+            return;
+        }
+        $this->seen[$key] = true;
+        $limit = $this->policy->quota($ctx->purpose);
+        $count = $this->audit->distinctSubjects($ctx->actor, 'chat:read', time() - 3600, $ctx->purpose);
+        if ($count >= $limit) {
+            if ($this->alarm) {
+                $this->alarm->raise('BULK_SENSITIVE_READ', 'vault', 'Szokatlanul sok beszélgetés megnyitása',
+                    ['purpose' => $ctx->purpose, 'count' => $count, 'limit' => $limit], $ctx->correlationId, 'bulkchat|' . $ctx->actor);
+            }
+            $this->deny($ctx, $uuid, 'read:chat_quota', 'quota_exceeded', true);
+        }
+    }
+
     public function health(): array
     {
         try {

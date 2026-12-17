@@ -85,6 +85,8 @@ final class Cli
         try {
             $up->execute(['schema_version', (string) Schema::VERSION]);
         } catch (\PDOException $e) {
+            // upgrade (e.g. v1 -> v2 adds the channels table): record the new version
+            $db->prepare('UPDATE ' . Services::prefix() . 'meta SET v = ? WHERE k = ?')->execute([(string) Schema::VERSION, 'schema_version']);
         }
         $this->line('Schema ready. Grants for the runtime account (run as DB admin):');
         if ($driver === 'mysql' && preg_match('/dbname=([A-Za-z0-9_]+)/', $dsn, $m)) {
@@ -145,6 +147,60 @@ final class Cli
         if (!$dry) {
             $this->line('Now set SORSTALI_VAULT_MODE to "shadow" or "off" in wp-config.php.');
         }
+    }
+
+    /**
+     * Re-encrypt stored chat messages with per-conversation keys (legacy keys must stay until approved).
+     *
+     * [--dry-run]
+     *
+     * @subcommand migrate-chat
+     */
+    public function migrate_chat(array $args, array $assoc): void
+    {
+        if (!ChatCrypto::enabled()) {
+            \WP_CLI::error('Set SORSTALI_VAULT_MODE to "vault" first.');
+        }
+        $this->line(wp_json_encode(ChatMigration::migrate(isset($assoc['dry-run']))));
+    }
+
+    /**
+     * @subcommand verify-chat
+     */
+    public function verify_chat(): void
+    {
+        $r = ChatMigration::verify();
+        $this->line(wp_json_encode($r));
+        if ($r['sealed_failed'] || $r['legacy_unreadable']) {
+            \WP_CLI::error('Some messages cannot be read. Do not remove the legacy keys.');
+        }
+        \WP_CLI::success($r['legacy'] ? 'Readable; some messages still use the legacy key.' : 'All messages use per-conversation keys.');
+    }
+
+    /**
+     * Put chat messages back to the 0.9.38 shared-key format.
+     *
+     * [--yes]
+     *
+     * @subcommand rollback-chat
+     */
+    public function rollback_chat(array $args, array $assoc): void
+    {
+        $dry = !isset($assoc['yes']);
+        $this->line(($dry ? '[dry run] ' : '') . wp_json_encode(ChatMigration::rollback($dry)));
+    }
+
+    /**
+     * New key for one conversation, e.g. pair:123 or support:45.
+     *
+     * <channel>
+     *
+     * @subcommand rotate-chat
+     */
+    public function rotate_chat(array $args): void
+    {
+        $v = Services::vault()->channelRotate((string) ($args[0] ?? ''), 'system:cli');
+        \WP_CLI::success("Conversation key version $v active.");
     }
 
     /**

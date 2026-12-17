@@ -5,6 +5,7 @@
 | Hiba `shadow` módban | `SORSTALI_VAULT_MODE=off` | Nincs (régi adat az elsődleges) |
 | Hiba `vault` módban, cutover előtt | `SORSTALI_VAULT_MODE=shadow`; a vault módban történt módosítások: `wp sorstali-security rollback --yes` visszaírja őket | Nincs |
 | Hiba cutover után | `wp sorstali-security rollback --dry-run`, majd `--yes`; ezután `SORSTALI_VAULT_MODE=shadow` vagy `off` | Nincs, ha a kulcsgyűrű és a Vault DB ép |
+| Chat-átállás után hiba | `wp sorstali-security rollback-chat --yes` (régi közös kulccsal visszatitkosít), majd mód `shadow` | Nincs, ha a régi kulcs még megvan |
 | Policy túl szigorú (jogos hozzáférés tiltva) | `SORSTALI_VAULT_POLICY=monitor` | Nincs |
 | 2FA enforce kizár felhasználókat | `SORSTALI_REQUIRE_2FA=report` | Nincs |
 | Lockdown bekapcsolva | `wp sorstali-security lockdown off` | Nincs |

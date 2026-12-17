@@ -6,7 +6,8 @@
 | KEK (`k1`, `k2`, …) | 256 bit | `keyring.json` (A) / KMS (B) | DEK-ek csomagolása |
 | Index-kulcs | 256 bit | `keyring.json` | vak index HMAC |
 | DEK (tagonként, verziózott) | 256 bit | `stv_deks`, KEK-kel csomagolva | a tag rekordjai és fotói |
-| Régi közös kulcsok (`SORSTALI_CHAT_KEY`, support key, `sorstali_photo_key`) | – | környezet / fájl | csak a régi chat + régi fotók migrációjáig |
+| Beszélgetés-kulcs (páronként / support-szálanként, verziózott) | 256 bit | `stv_deks` a beszélgetés UUID-ja alatt, KEK-kel csomagolva | chatüzenetek |
+| Régi közös kulcsok (`SORSTALI_CHAT_KEY`, support key, `sorstali_photo_key`) | – | környezet / fájl | csak a régi chat + régi fotók migrációjáig és a visszaállíthatóság idejéig; törlésük jóváhagyással |
 
 ## Szabályok
 - Nyers kulcs **soha** nem kerül `wp_options`-be, frontendre, GitHubra, naplóba vagy nyilvános fájlba.
@@ -21,6 +22,7 @@
 | `wp sorstali-security rotate-kek` | Új KEK, aktívvá teszi, minden DEK-et újracsomagol (rekordok nem változnak) |
 | `wp sorstali-security retire-kek <id>` | Régi KEK eltávolítása, csak ha már egy DEK sem használja |
 | `wp sorstali-security rotate-dek <wp_user_id>` | Egy tag DEK-jének cseréje: rekordok és fotók újratitkosítása, régi DEK megsemmisítése |
+| `wp sorstali-security rotate-chat pair:<id>` | Új kulcsverzió egy beszélgetésnek (a régi üzenetek olvashatók maradnak) |
 | crypto-shredding | Fióktörléskor a tag DEK-jei törlődnek → a mentésekben maradt titkosított adat is olvashatatlan |
 
 Javasolt: KEK-rotáció évente és minden gyanús esemény után; DEK-rotáció egy tagra incidens esetén.

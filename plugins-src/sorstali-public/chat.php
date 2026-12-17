@@ -199,8 +199,11 @@ function sorstali_chat_thread(WP_REST_Request $request) {
         return new WP_Error('not_found', 'A beszélgetés nem elérhető.', ['status' => 404]);
     }
     $view = sorstali_chat_pair_view($id, $user);
+    // 0.10: per-conversation keys in the Security Core vault; the shared legacy key
+    // is only used to read messages written before the chat migration.
+    $sealed_chat = function_exists('sorstali_security_chat_enabled') && sorstali_security_chat_enabled();
     $chat_key = sorstali_pair_message_key();
-    if (!$chat_key) {
+    if (!$sealed_chat && !$chat_key) {
         return new WP_Error('unavailable', 'A privát chat még nem elérhető.', ['status' => 503]);
     }
 
@@ -233,8 +236,15 @@ function sorstali_chat_thread(WP_REST_Request $request) {
             if ($message === '' || strlen($message) > 8000) {
                 return new WP_Error('invalid_message', 'Az üzenet üres vagy túl hosszú.', ['status' => 400]);
             }
-            $nonce = random_bytes(SODIUM_CRYPTO_SECRETBOX_NONCEBYTES);
-            $encrypted = base64_encode($nonce . sodium_crypto_secretbox($message, $nonce, $chat_key));
+            if ($sealed_chat) {
+                $encrypted = sorstali_security_chat_seal('pair:' . $id, sorstali_security_chat_bind_pair($id, $user), $message);
+                if (is_wp_error($encrypted)) {
+                    return $encrypted;
+                }
+            } else {
+                $nonce = random_bytes(SODIUM_CRYPTO_SECRETBOX_NONCEBYTES);
+                $encrypted = base64_encode($nonce . sodium_crypto_secretbox($message, $nonce, $chat_key));
+            }
             $saved = wp_insert_post([
                 'post_type' => 'sorstali_message', 'post_status' => 'private',
                 'post_parent' => $id, 'post_author' => $user, 'post_content' => $encrypted,
@@ -254,6 +264,16 @@ function sorstali_chat_thread(WP_REST_Request $request) {
             'posts_per_page' => 100, 'orderby' => 'ID', 'order' => 'DESC',
         ]);
         foreach (array_reverse($rows) as $row) {
+            if (function_exists('sorstali_security_chat_is_sealed') && sorstali_security_chat_is_sealed($row->post_content)) {
+                $text = sorstali_security_chat_open('pair:' . $id, sorstali_security_chat_bind_pair($id, (int) $row->post_author), $row->post_content);
+                if ($text !== null) {
+                    $messages[] = ['id' => $row->ID, 'mine' => (int) $row->post_author === $user, 'text' => $text];
+                }
+                continue;
+            }
+            if (!$chat_key) {
+                continue;
+            }
             $raw = base64_decode($row->post_content, true);
             if (!is_string($raw) || strlen($raw) < SODIUM_CRYPTO_SECRETBOX_NONCEBYTES + SODIUM_CRYPTO_SECRETBOX_MACBYTES) {
                 continue;

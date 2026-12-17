@@ -1,8 +1,15 @@
 # Változásnapló
 
 ## Javasolt verziók
-- **sorstali-public 0.10.0** (most: `0.10.0-rc1`) – minor emelés: új függőség (Security Core), adattárolás változik, RapidChat-kód eltávolítva.
-- **SorsTali Security Core 0.1.0** (most: `0.1.0-rc1`) – új mu-plugin.
+- **sorstali-public 0.10.0** (most: `0.10.0-rc2`) – minor emelés: új függőség (Security Core), adattárolás változik, RapidChat-kód eltávolítva.
+- **SorsTali Security Core 0.1.0** (most: `0.1.0-rc2`) – új mu-plugin.
+
+## sorstali-public 0.10.0-rc2 / Security Core 0.1.0-rc2 (2026-12-17)
+- **Chat-titkosítás:** páros és support chat beszélgetésenkénti kulccsal (Vault séma v2: `stv_channels`), csak résztvevők nyithatják meg, admin sem; régi üzenetek olvashatók maradnak; `migrate-chat`, `verify-chat`, `rollback-chat`, `rotate-chat` parancsok; pár törlésekor kriptográfiai törlés.
+- **Csak +36-os telefonszám** (döntés 2026-12-17); `06…` és `0036…` automatikusan +36-ra alakítva.
+- Napló: MySQL 8 kompatibilis zárolás (a runtime user továbbra is csak INSERT/SELECT a naplón).
+- Javasolt konfiguráció: 2FA `enforce`, riasztás az info@sorstali.hu címre.
+- Tesztek: +14 unit (beszélgetés-titkosítás), +6 integrációs (chat, migráció, telefonszám).
 
 ## sorstali-public 0.10.0-rc1 (2026-12-17)
 ### Biztonság
@@ -29,4 +36,4 @@
 - Tesztek: 66 unit, 23 integrációs, 14 HTTP regressziós; GitHub Actions workflow (telepítés nélkül).
 
 ## Nyitott (következő verzió)
-- Páros és support chat per-pár kulccsal (F-05), index-kulcs rotáció, B változat (KMS / külön futtatókörnyezet).
+- Index-kulcs rotáció, B változat (KMS / külön futtatókörnyezet).

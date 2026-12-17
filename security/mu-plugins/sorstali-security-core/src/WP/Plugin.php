@@ -21,6 +21,7 @@ final class Plugin
             MetaBridge::register();
             Photos::register();
             Privacy::register();
+            ChatCrypto::register();
             AlarmAdmin::register();
             // Every new member gets a vault identity at registration.
             add_action('user_register', static function ($id) {

@@ -12,7 +12,7 @@ Változás: a `claude/project-thread-2l9uuk` ág / a csatolt `sorstali-security-
 | Kripto és kulcsok | `security/mu-plugins/sorstali-security-core/src/Crypto/*` |
 | Vault, Policy, blob | `src/Vault/*`, `src/Files/*` |
 | Napló, riasztás | `src/Audit/*`, `src/Alarm/*` |
-| WordPress-integráció | `src/WP/*` (MetaBridge, Context, Relations, Photos, RestGuard, Guardian, Migration, Privacy, Cli) |
+| WordPress-integráció | `src/WP/*` (ChatCrypto, ChatMigration, MetaBridge, Context, Relations, Photos, RestGuard, Guardian, Migration, Privacy, Cli) |
 | Loader | `security/mu-plugins/sorstali-security-core.php` |
 | Plugin-változások | `git diff 25b8b64 -- plugins-src/` (account.php, admin-members.php, member.php, sorstali-public.php, RapidChat törlés) |
 | Tesztek | `security/mu-plugins/sorstali-security-core/tests/**`, `security/tests/integration/*` |
@@ -29,12 +29,13 @@ Változás: a `claude/project-thread-2l9uuk` ág / a csatolt `sorstali-security-
 8. **Képek**: `ImageSanitizer` – polyglot, dekompressziós bomba, EXIF-tájolás, memóriahatár.
 9. **HelloPack kivétel** (0.9.38 `maintenance.php`): maradt-e szűk; a HTTP tesztek valóban a front controlleren mennek-e át?
 10. **Migráció**: `cutover` / `rollback` adatvesztés-mentes-e minden ágon (régi fotók, hiányzó értékek, részleges futás)?
-11. **Rate limit**: transient alapú – megkerülhető-e (kulcsképzés, IP vs. user)?
-12. Bármi, ami az A változatot a valósnál erősebbnek tünteti fel a dokumentációban.
+11. **Chat**: `Vault::channelSeal/channelOpen`, `ChatCrypto::participants()` – meg lehet-e kerülni a résztvevő-ellenőrzést (pl. pár post meta átírása, support moderátor opció átállítása = admin jog), és a régi/új formátum együttélése enged-e visszaminősítést?
+12. **Rate limit**: transient alapú – megkerülhető-e (kulcsképzés, IP vs. user)?
+13. Bármi, ami az A változatot a valósnál erősebbnek tünteti fel a dokumentációban.
 
 ## Ismert, szándékos korlátok (nem kell hibaként jelenteni, de értékeld)
 - A változat: a kulcsgyűrűt és a Vault DB-jelszót ugyanaz a PHP-folyamat olvassa → PHP-kódfuttatás ellen csak észlelés van.
-- Páros és support chat még a régi közös kulccsal (F-05).
+- Chat: a régi közös kulcs a migráció és a visszaállíthatóság miatt megmarad, amíg Balázs jóvá nem hagyja a törlését. Tag törlésekor a páros beszélgetései nem törlődnek (a másik tag adata is).
 - Moderátor (staff) olvashatja a kérdőívet is (kvótával, naplózva) – üzleti igény, felülvizsgálandó.
 - 2FA állapot a `wp_2fa_enabled_methods` meta alapján – feltételezés.
 - Az index-kulcs nem rotálható még.
@@ -47,7 +48,7 @@ cd security/mu-plugins/sorstali-security-core && composer install && vendor/bin/
 bash security/tests/integration/setup-env.sh   # WP_DIR, WP_CLI, MYSQL_CMD env változókkal
 cd security/mu-plugins/sorstali-security-core && bash ../../tests/integration/run-tests.sh
 ```
-Eredmény (2026-12-17): 103 teszt, 1388 állítás, 0 hiba – részletek: `SECURITY_TEST_RESULTS.md`.
+Eredmény (2026-12-17): 123 teszt, 1575 állítás, 0 hiba – részletek: `SECURITY_TEST_RESULTS.md`.
 A GitHub Actions `security-tests.yml` ugyanezt futtatja minden PR-en (MySQL 8-cal).
 
 ## A csomag nem tartalmaz

@@ -18,6 +18,8 @@ final class AccessContext
     public const BREAK_GLASS = 'break_glass';
     public const MIGRATION = 'migration';
     public const REGISTRATION = 'registration';
+    /** Reading/writing a conversation the actor takes part in (pair chat, support chat). */
+    public const CHAT = 'chat';
 
     /** @var string */
     public $actor;

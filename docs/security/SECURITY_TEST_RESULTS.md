@@ -1,16 +1,16 @@
 # Biztonsági teszteredmények
 
-Futtatás: 2026-12-17, PHP 8.3.6, WordPress 7.2.0, MariaDB 10.11, PHPUnit 9.6. Csak szintetikus adatok.
-Környezet: `security/tests/integration/setup-env.sh` (tiszta újraépítés), majd `run-tests.sh`.
+Futtatás: 2026-12-17, PHP 8.3.6, WordPress 7.2.0, MariaDB 10.11, PHPUnit 9.6, tiszta környezet (`setup-env.sh`). Csak szintetikus adatok.
+A GitHub Actions ugyanezt MySQL 8-cal is futtatja minden PR-en.
 
-**Összesen: 103 teszt, 1388 állítás – 103 Passed, 0 Failed.** (Nyers JUnit: `SECURITY_TEST_RESULTS.junit.xml`.)
+**Összesen: 123 teszt, 1575 állítás – 123 Passed, 0 Failed.** (Nyers JUnit: `SECURITY_TEST_RESULTS.junit.xml`.)
 
 | Kategória | Szám |
 |---|---|
-| Passed | 103 |
+| Passed | 123 |
 | Failed | 0 |
-| Blocked | lásd lent (9) |
-| Not Tested | lásd lent (8) |
+| Blocked | 8 |
+| Not Tested | 8 |
 
 ## AuditAlarmTest – Unit (17)
 
@@ -31,6 +31,23 @@ Környezet: `security/tests/integration/setup-env.sh` (tiszta újraépítés), m
 - Passed: `testWebhookSignatureAndHttpsOnly`
 - Passed: `testMailChannelNeedsRecipients`
 - Passed: `testVaultDenialRaisesAlarmWithCorrelationId`
+
+## ChannelTest – Unit (chat-titkosítás) (14)
+
+- Passed: `testParticipantsRoundTripAndCiphertextAtRest`
+- Passed: `testEachConversationHasItsOwnKey`
+- Passed: `testNonParticipantIsAlwaysDeniedEvenInMonitorMode`
+- Passed: `testOtherPurposesCannotOpenChats`
+- Passed: `testSingleParticipantListIsRejected`
+- Passed: `testMessageMovedToAnotherConversationFails`
+- Passed: `testReattributedAuthorFails`
+- Passed: `testTamperedCiphertextAndFormatAreRejected`
+- Passed: `testRotationKeepsOldMessagesReadable`
+- Passed: `testKekRotationRewrapsConversationKeys`
+- Passed: `testShredMakesConversationUnreadable`
+- Passed: `testLockdownBlocksChatButMigrationContinues`
+- Passed: `testBulkConversationReadsAreLimited`
+- Passed: `testAuditIsPerConversationNotPerMessageAndHasNoText`
 
 ## CryptoTest – Unit (18)
 
@@ -93,6 +110,15 @@ Környezet: `security/tests/integration/setup-env.sh` (tiszta újraépítés), m
 - Passed: `testBlindIndexSearchStaffOnly`
 - Passed: `testHealth`
 
+## ChatIntegrationTest – Integráció – chat, migráció, telefonszám (6)
+
+- Passed: `testPairChatIsEncryptedPerConversation`
+- Passed: `testMovedMessageIsDropped`
+- Passed: `testSupportChatIsEncryptedAndOnlyMemberAndModeratorRead`
+- Passed: `testLegacyMessagesMigrateAndRollBack`
+- Passed: `testDeletingThePairShredsTheConversation`
+- Passed: `testOnlyHungarianPhoneNumbersAreAccepted`
+
 ## HttpRegressionTest – HTTP fekete doboz (php -S + valódi WP front controller) (14)
 
 - Passed: `testPublicSiteStaysClosedInMaintenance`
@@ -136,25 +162,24 @@ Környezet: `security/tests/integration/setup-env.sh` (tiszta újraépítés), m
 - Passed: `testMigrationCopyVerifyCutoverRollback`
 - Passed: `testKekRotationThroughLiveVault`
 
-## Blocked (élő rendszer / hozzáférés nélkül nem tesztelhető)
+## Blocked (élő rendszer / jóváhagyás nélkül nem tesztelhető)
 
 1. WP 2FA valódi user-meta kulcsa (`wp_2fa_enabled_methods`) – a teszt szimulálja; élő WP 2FA 4.3.0-n ellenőrizendő.
 2. Valódi HelloPack Client 3.2.12 – teszt-fixtúra helyettesíti azonos útvonallal (`hellopack/v1/health`).
 3. Elementor, Fluent Forms/CRM/SMTP, Kadence, Loginizer együttműködés – licenc/élő oldal kell.
 4. Tárhely: sodium/GD/pdo_mysql, táblaszintű GRANT a wePanelben, cron – élő ellenőrzés.
-5. Riasztás valódi címzettnek – jóváhagyás nélkül tilos.
-6. Éles migráció (valódi adatok) – jóváhagyás nélkül tilos.
-7. React frontend (forrás nincs) – csak a build fájlok érhetők el.
-8. Páros/support chat migráció – még nincs implementálva (F-05).
-9. Független heartbeat-fogadó – szolgáltatás nincs kiválasztva.
+5. Riasztás valódi címzettnek (info@sorstali.hu) – tesztlevél csak külön jóváhagyással.
+6. Éles migráció (valódi adatok, profil + chat) – jóváhagyás nélkül tilos.
+7. React frontend (forrás nincs) – csak a build fájlok érhetők el; a +36 szabályt a szerver kényszeríti.
+8. Független heartbeat-fogadó – szolgáltatás még nincs regisztrálva.
 
 ## Not Tested
 
 1. Mentés → visszaállítás → visszafejtés teljes kör a tárhelyen.
-2. Teljesítmény nagy taglétszámnál (matching 5000-es kvóta, vak index).
+2. Teljesítmény nagy taglétszámnál (matching kvóta, vak index, sok chatüzenet).
 3. Penetrációs teszt / független emberi auditor.
 4. PHP 7.4 futás (csak szintaktikai ellenőrzés a CI-ban).
-5. MySQL 8 (CI-ban fut majd; helyben MariaDB).
-6. Több egyidejű kérés versenyhelyzetei a napló hash-láncán (MySQL `FOR UPDATE` van, terheléses teszt nincs).
-7. Index-kulcs rotáció (nincs implementálva).
-8. CSP enforce mód valódi oldalon.
+5. Több egyidejű kérés versenyhelyzetei a napló hash-láncán terhelés alatt.
+6. Index-kulcs rotáció (nincs implementálva).
+7. CSP enforce mód valódi oldalon.
+8. Valódi régi (0.9.38) chatüzenetek migrációja – csak szintetikus régi formátumú üzenetekkel tesztelve.

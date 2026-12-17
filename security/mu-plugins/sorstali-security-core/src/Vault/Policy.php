@@ -48,6 +48,7 @@ final class Policy
             AccessContext::SELF => 1,
             AccessContext::MIGRATION => 100000,
             AccessContext::REGISTRATION => 1,
+            AccessContext::CHAT => 60,       // distinct conversations opened per hour
         ];
     }
 

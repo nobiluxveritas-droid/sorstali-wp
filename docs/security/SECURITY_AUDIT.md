@@ -19,7 +19,7 @@ az összes tag adatát egyszerre kiadta volna.
 Ez a változat (Security Core 0.1.0 + sorstali-public 0.10.0-dev) a profil-, kérdőív-, bemutatkozás-,
 regisztrációs hely- és összes fotóadatot **tagonkénti kulccsal titkosítva**, külön adatbázisba
 (Secure Vault) helyezi, célhoz kötött hozzáférés-ellenőrzéssel, hash-láncolt naplóval és a SorsTali Alarm
-riasztórendszerrel. A páros chat és a support chat átállítása **még nincs kész** (lásd F-05).
+riasztórendszerrel. A páros chat és a support chat beszélgetésenként saját kulcsot kapott (F-05).
 
 ## 2. Megállapítások
 
@@ -30,10 +30,10 @@ Súlyosság: Kritikus / Magas / Közepes / Alacsony. Állapot: Javítva / Részb
 | F-01 | Kritikus | Profil (név, telefon, születési dátum, település, megyék), kérdőív (különleges adatok), bemutatkozás, regisztrációs hely nyílt szövegként a `wp_usermeta`-ban | profile.php, questionnaire.php, member.php, account.php | **Javítva** (vault módban): MetaBridge → Vault, XChaCha20-Poly1305, tagonkénti DEK |
 | F-02 | Kritikus | Fotók (profil, igazoló szelfi, galéria) közös kulccsal, usermeta-ban base64-ként; egy kulcs = minden kép | member.php `sorstali_store_photo` | **Javítva**: tagonkénti DEK, fájl webgyökéren kívül (0600), EXIF-törlés újrakódolással, AAD-kötés |
 | F-03 | Magas | Admin tagkeresés `LIKE` a sorosított profil-metán (nyílt szövegben keres) | admin-members.php | **Javítva**: vak index (HMAC) név-tokenekre és E.164 telefonra |
-| F-04 | Magas | Nincs AAD/kontextuskötés: egy titkosított érték átmásolható másik taghoz/mezőhöz | member.php, chat.php | **Javítva** a vault-mezőkre (alany UUID + mező + DEK-verzió az AAD-ben); chatben nyitott (F-05) |
-| F-05 | Magas | Páros chat (`sorstali_message`) és support chat közös kulccsal (`SORSTALI_CHAT_KEY` vagy support key), nincs per-pár elkülönítés, nincs AAD | chat.php, support-chat.php | **Nyitott** – következő lépés (0.11): pár-szintű DEK a Vaultban, migráció. A régi kulcsot nem rotáltuk vakon |
+| F-04 | Magas | Nincs AAD/kontextuskötés: egy titkosított érték átmásolható másik taghoz/mezőhöz | member.php, chat.php | **Javítva**: vault-mezőknél alany UUID + mező + DEK-verzió, chatnél beszélgetés UUID + kulcsverzió + szerző (+ moderátor) az AAD-ben |
+| F-05 | Magas | Páros chat (`sorstali_message`) és support chat közös kulccsal (`SORSTALI_CHAT_KEY` vagy support key), nincs per-pár elkülönítés, nincs AAD | chat.php, support-chat.php | **Javítva** (vault módban): beszélgetésenkénti 256 bites kulcs a Vaultban, XChaCha20-Poly1305, csak a résztvevők nyithatják meg (admin sem), tömeges megnyitás kvóta + riasztás, pár törlésekor kriptográfiai törlés; `migrate-chat` / `verify-chat` / `rollback-chat`. A régi kulcsot a jóváhagyott átállásig megtartjuk |
 | F-06 | Magas | Support kulcsfájl a webgyökéren kívül, de ugyanaz a PHP-folyamat olvassa → nem izoláció | support-chat.php | **Részben**: a keyring fájl ugyanígy elérhető (A változat korlátja, lásd HOSTING_REQUIREMENTS) |
-| F-07 | Magas | 2FA kényszerítése a WP 2FA beállításain múlik, a REST-útvonalakon nincs ellenőrzés | – | **Részben**: RestGuard `report`/`enforce` mód; élesben `report` az alap. A WP 2FA meta-kulcs feltételezés, élőben ellenőrizendő |
+| F-07 | Magas | 2FA kényszerítése a WP 2FA beállításain múlik, a REST-útvonalakon nincs ellenőrzés | – | **Döntés megvan** (2026-12-17: mindenkinek kötelező): RestGuard `enforce`. A WP 2FA-ban is minden szerepkörre kötelezővé kell tenni; a meta-kulcs feltételezés, élőben ellenőrizendő |
 | F-08 | Magas | RapidChat-maradvány: operátor-kód beégetett admin e-mail címmel, külső szkript-betöltés, fordítási proxy | rapidchat-operator.php, account.php, rapidchat-labels.js | **Javítva**: kód eltávolítva. A `rapidchat_accounts` tábla létezése ismeretlen; mentés + jóváhagyás nélkül nem töröltünk semmit |
 | F-09 | Közepes | Fotóválaszok cache-elhetők (nincs `no-store`) | member.php `sorstali_serve_photo` | **Javítva**: `private, no-store`, CSP sandbox, nosniff, CORP |
 | F-10 | Közepes | Nincs bulk-olvasás korlát: egy kompromittált admin/moderátor fiók végiglapozhatja az összes tagot | – | **Javítva**: célonkénti óránkénti kvóta, túllépéskor P1 `BULK_SENSITIVE_READ`, enforce módban tiltás |
@@ -43,7 +43,7 @@ Súlyosság: Kritikus / Magas / Közepes / Alacsony. Állapot: Javítva / Részb
 | F-14 | Közepes | Kapcsolati űrlap PII-t e-mailben küld (info@), FluentSMTP naplózhatja | forms.php | **Nyitott**: FluentSMTP naplózás kikapcsolása/megőrzés beállítása – élő ellenőrzés kell |
 | F-15 | Közepes | Google Chat webhook értesítés – tartalma ellenőrizendő PII szempontból | forms.php | **Nyitott**: csak eseménytípust küldjön; élő konfiguráció nem látható |
 | F-16 | Közepes | Adatmegőrzés (retention) olvasáskor futó logikára épül; Vault-kiesés ne vezessen törléshez | retention.php | **Javítva**: Vault-hiba esetén nincs törlés (teszt: `testVaultOutageNeverDeletesMembers`) |
-| F-17 | Alacsony | Telefonszám: forrás nemzetközi formátumot is enged, a korábbi igény +36 | profile.php | **Döntés kell** – nem módosítottuk észrevétlenül |
+| F-17 | Alacsony | Telefonszám: forrás nemzetközi formátumot is enged, a korábbi igény +36 | profile.php | **Javítva** (döntés 2026-12-17): csak +36, a `06…`/`0036…` alakot +36-ra alakítja. Meglévő külföldi számot a tag a következő mentéskor módosítani kénytelen |
 | F-18 | Alacsony | Nincs CSP | – | **Részben**: CSP Report-Only + riport végpont; enforce csak a riportok átnézése után |
 | F-19 | Info | A kulcs a wp-config-ban ≠ független kulcskezelés | – | Dokumentálva: A változat nem egyenértékű a B változattal |
 
@@ -58,5 +58,5 @@ Súlyosság: Kritikus / Magas / Közepes / Alacsony. Állapot: Javítva / Részb
 3. Vault mód: olvasás/írás a Vaultból, célhoz kötött policy (`monitor` → `enforce`) – **kész, integrációs tesztekkel**.
 4. Fotók átállítása, régi fotók migrációja – **kész** (`migrate` / `verify` / `cutover` / `rollback`).
 5. Guardian (bővítmény-/jogosultság-/fájlváltozás figyelés), RestGuard, Lockdown – **kész**.
-6. Páros és support chat per-pár kulcsra – **következő verzió**.
+6. Páros és support chat beszélgetésenkénti kulcsra – **kész**.
 7. B változat (független futtatókörnyezet / KMS) – **tárhelyváltás kell, jóváhagyás szükséges**.

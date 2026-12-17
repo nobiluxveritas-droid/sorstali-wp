@@ -72,11 +72,18 @@ function sorstali_validate_member_profile(array $input) {
             return new WP_Error('invalid_profile', 'Töltsd ki az adatlap összes kötelező mezőjét.', ['status' => 400, 'field' => $field]);
         }
     }
-    $phone = $profile['phone'];
-    if (!preg_match('/^\+[1-9][0-9]{6,14}$/D', $phone)
-        || (strpos($phone, '+36') === 0 && !preg_match('/^\+36(?:1[0-9]{7}|[2-9][0-9]{7,8})$/D', $phone))) {
-        return new WP_Error('invalid_phone', 'Add meg a telefonszámot országhívóval. Magyar példa: +36301234567.', ['status' => 400]);
+    // 0.10: Hungarian numbers only (+36), project decision 2026-12-17.
+    // Spaces, dashes, brackets and the domestic 06 prefix are normalised to +36.
+    $phone = preg_replace('/[\s\-\/().]+/', '', $profile['phone']);
+    if (strpos($phone, '0036') === 0) {
+        $phone = '+36' . substr($phone, 4);
+    } elseif (strpos($phone, '06') === 0) {
+        $phone = '+36' . substr($phone, 2);
     }
+    if (!preg_match('/^\+36(?:1[0-9]{7}|[2-9][0-9]{7,8})$/D', $phone)) {
+        return new WP_Error('invalid_phone', 'Csak magyar (+36) telefonszám adható meg, például +36301234567.', ['status' => 400]);
+    }
+    $profile['phone'] = $phone;
 
     $tz = new DateTimeZone('Europe/Budapest');
     $birth = DateTimeImmutable::createFromFormat('!Y-m-d', $profile['birth_date'], $tz);
