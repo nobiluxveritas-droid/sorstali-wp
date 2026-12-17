@@ -30,7 +30,7 @@ printf 'machine %s login %s password %s\n' "$HOST" "$USER_NAME" "$PASS" > "$NETR
 CURL=(curl -sS --fail --ssl-reqd --netrc-file "$NETRC" --connect-timeout 20 --max-time 120)
 
 # Sanity check: the FTP root must look like wp-content.
-LISTING="$("${CURL[@]}" --list-only "ftp://$HOST/")"
+LISTING="$("${CURL[@]}" --list-only "ftp://$HOST/" | tr -d '\r')"
 grep -qx "themes" <<<"$LISTING" && grep -qx "plugins" <<<"$LISTING" \
   || { echo "FTP root doesn't look like wp-content (no themes/ and plugins/), aborting."; exit 1; }
 
