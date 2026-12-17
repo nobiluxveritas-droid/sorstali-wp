@@ -2,7 +2,7 @@
 /**
  * Plugin Name: SorsTali nyilvános felület
  * Description: A SorsTali React-oldalai a WordPress nyilvános útvonalain.
- * Version: 0.10.0-dev
+ * Version: 0.10.0-rc1
  * Requires at least: 6.8
  * Requires PHP: 7.4
  */

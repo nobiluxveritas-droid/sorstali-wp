@@ -1,0 +1,61 @@
+# Telepítési útmutató
+
+**Élesítés csak a projektvezető jóváhagyásával.** Először staging (másolat) oldalon.
+Az új kód szándékosan a `security/` és `plugins-src/` mappában van, így a meglévő `deploy.yml`
+(ami csak a `wp-content/` alá másol) a main-re olvasztáskor **nem** telepíti automatikusan.
+
+## 1. Előkészítés
+1. Teljes mentés + restore-próba.
+2. A tárhely-követelmények ellenőrzése (HOSTING_REQUIREMENTS.md).
+3. Privát könyvtár a webgyökéren kívül: `~/sorstali-private/` (0700), benne `photos/` (0700).
+4. Második adatbázis (pl. `sorstali_vault`) + admin user + runtime user.
+
+## 2. Fájlok
+- `sorstali-security-core.php` és `sorstali-security-core/` → `wp-content/mu-plugins/` (a `tests/`, `vendor/`, `composer.*`, `phpunit.xml.dist` nélkül – a kiadási zip már így készül).
+- `sorstali-public` 0.10.0 → `wp-content/plugins/sorstali-public/` (a médiafájlok a 0.9.38-ból maradnak).
+
+## 3. wp-config.php (értékek a helyszínen, **soha** nem GitHubra)
+```php
+define('SORSTALI_VAULT_DSN', 'mysql:host=localhost;dbname=<vault_db>;charset=utf8mb4');
+define('SORSTALI_VAULT_DB_USER', '<runtime_user>');
+define('SORSTALI_VAULT_DB_PASSWORD', '<jelszó>');
+define('SORSTALI_KEYRING_PATH', '/home/<user>/sorstali-private/keyring.json');
+define('SORSTALI_PRIVATE_DIR', '/home/<user>/sorstali-private/photos');
+define('SORSTALI_LOCKDOWN_FILE', '/home/<user>/sorstali-private/LOCKDOWN');
+define('SORSTALI_VAULT_MODE', 'off');        // off → shadow → vault
+define('SORSTALI_VAULT_POLICY', 'monitor');  // monitor → enforce
+define('SORSTALI_REQUIRE_2FA', 'report');    // report → enforce (döntés kell)
+define('SORSTALI_CSP_MODE', 'report');
+define('SORSTALI_OUTBOUND_MODE', 'report');
+// Riasztás – csak jóváhagyott címzettekkel:
+define('SORSTALI_ALARM_WEBHOOK_URL', '');            // https://…
+define('SORSTALI_ALARM_WEBHOOK_SECRET', '');         // ≥32 karakter
+define('SORSTALI_ALARM_ESCALATION_WEBHOOK_URL', '');
+define('SORSTALI_ALARM_ESCALATION_WEBHOOK_SECRET', '');
+define('SORSTALI_ALARM_EMAILS', '');                 // vesszővel elválasztva
+define('SORSTALI_HEARTBEAT_URL', '');
+define('SORSTALI_HEARTBEAT_SECRET', '');
+```
+Opcionális: `SORSTALI_QUOTA_MODERATION`, `SORSTALI_QUOTA_PAIR_VIEW`, `SORSTALI_QUOTA_MATCHING`,
+`SORSTALI_LOGIN_FAIL_ALERT`, `SORSTALI_OUTBOUND_ALLOW`, `SORSTALI_RATE_READ/WRITE/PUBLIC`, `SORSTALI_ENV`.
+
+## 4. Inicializálás (SSH, WP-CLI)
+```bash
+wp sorstali-security status
+wp sorstali-security keyring-create /home/<user>/sorstali-private/keyring.json
+# kulcsgyűrű azonnali mentése külön, offline helyre!
+SORSTALI_VAULT_ADMIN_PASSWORD='…' wp sorstali-security install \
+  --admin-dsn='mysql:host=localhost;dbname=<vault_db>;charset=utf8mb4' --admin-user=<vault_admin>
+# a kiírt GRANT parancsokat a DB-adminnal futtatni
+wp sorstali-security provision --all
+wp sorstali-security integrity-baseline
+```
+Cron (wePanel, 5 percenként): `php /home/<user>/public_html/wp-content/mu-plugins/sorstali-security-core/bin/tick.php`
+
+## 5. Fokozatos bekapcsolás
+Lásd DATABASE_MIGRATION.md (shadow → migrate → verify → vault+monitor → cutover → enforce).
+Minden lépés után: `wp sorstali-security status`, `audit-verify`, incidenspanel (Eszközök → SorsTali Alarm).
+
+## 6. Riasztás élesítése
+Címzettek és csatorna jóváhagyása után: `SORSTALI_ALARM_TEST_ALLOWED=1` ideiglenesen, `wp sorstali-security alarm-test`,
+kézbesítés ellenőrzése, majd a teszt-engedély visszavétele.

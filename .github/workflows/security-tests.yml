@@ -1,0 +1,83 @@
+name: Security tests
+
+# Runs the SorsTali security test suites. This workflow never deploys and
+# never touches the live site: it builds a throw-away WordPress + MySQL
+# inside the GitHub runner with synthetic data only.
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+    paths: ['security/**', 'plugins-src/**', '.github/workflows/security-tests.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  lint-and-unit:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.3'
+          extensions: sodium, gd, pdo_sqlite, pdo_mysql, mysqli, fileinfo
+          coverage: none
+      - name: PHP syntax check (security + plugin sources)
+        run: find security plugins-src -name '*.php' -not -path '*/vendor/*' -print0 | xargs -0 -n1 php -l > /dev/null
+      - name: PHP 7.4 syntax compatibility
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: '7.4'
+          coverage: none
+      - run: find security/mu-plugins plugins-src -name '*.php' -not -path '*/vendor/*' -not -path '*/tests/*' -print0 | xargs -0 -n1 php -l > /dev/null
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.3'
+          extensions: sodium, gd, pdo_sqlite, pdo_mysql, mysqli, fileinfo
+          coverage: none
+      - name: Install test tools
+        working-directory: security/mu-plugins/sorstali-security-core
+        run: composer install --no-interaction --no-progress
+      - name: Unit tests
+        working-directory: security/mu-plugins/sorstali-security-core
+        run: vendor/bin/phpunit --testsuite unit
+
+  integration:
+    runs-on: ubuntu-24.04
+    needs: lint-and-unit
+    steps:
+      - uses: actions/checkout@v4
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.3'
+          extensions: sodium, gd, pdo_sqlite, pdo_mysql, mysqli, fileinfo
+          ini-values: pdo_mysql.default_socket=/var/run/mysqld/mysqld.sock, mysqli.default_socket=/var/run/mysqld/mysqld.sock
+          coverage: none
+      - name: Start MySQL (preinstalled on the runner)
+        run: sudo systemctl start mysql
+      - name: Install test tools
+        working-directory: security/mu-plugins/sorstali-security-core
+        run: composer install --no-interaction --no-progress
+      - name: WordPress core + WP-CLI
+        run: |
+          curl -sSLo /tmp/wp-cli.phar https://github.com/wp-cli/wp-cli/releases/download/v2.12.0/wp-cli-2.12.0.phar
+          mkdir -p /tmp/wpenv/wp
+          php /tmp/wp-cli.phar core download --path=/tmp/wpenv/wp --version=7.2 --skip-content
+          mkdir -p /tmp/wpenv/wp/wp-content/plugins
+      - name: Build throw-away environment (synthetic data)
+        env:
+          MYSQL_CMD: mysql -uroot -proot
+        run: bash security/tests/integration/setup-env.sh
+      - name: Unit + integration + HTTP regression tests
+        run: |
+          cd security/mu-plugins/sorstali-security-core
+          bash ../../tests/integration/run-tests.sh
+      - name: Test report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: security-test-report
+          path: /tmp/st-junit.xml
+          if-no-files-found: ignore

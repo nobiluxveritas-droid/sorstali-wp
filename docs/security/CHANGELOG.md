@@ -1,0 +1,32 @@
+# Változásnapló
+
+## Javasolt verziók
+- **sorstali-public 0.10.0** (most: `0.10.0-rc1`) – minor emelés: új függőség (Security Core), adattárolás változik, RapidChat-kód eltávolítva.
+- **SorsTali Security Core 0.1.0** (most: `0.1.0-rc1`) – új mu-plugin.
+
+## sorstali-public 0.10.0-rc1 (2026-12-17)
+### Biztonság
+- Fotók tárolása és kiszolgálása a Security Core-on át (tagonkénti kulcs, webgyökéren kívüli titkosított fájl), ha `SORSTALI_VAULT_MODE=vault`.
+- Fotóválaszok: `Cache-Control: private, no-store, max-age=0` (régi úton is).
+- Admin tagkeresés vault módban vak indexszel (nem `LIKE` a nyílt adatban).
+### Eltávolítva
+- RapidChat operátor-kód (`rapidchat-operator.php`, beégetett admin e-mail címmel), `rapidchat-labels.js`, a RapidChat szkript-betöltése, fordítási proxy és a nyitóoldali beillesztés.
+### Változatlan (regressziós tesztekkel védve)
+- 0.9.38 karbantartási kapu és HelloPack admin REST kivétel.
+- Profil, kérdőív, párosítás, chat, support, adatmegőrzés üzleti logikája (a profil/kérdőív/bemutatkozás/regisztrációs hely a MetaBridge-en át átlátszóan a Vaultba kerül).
+
+## Security Core 0.1.0-rc1 (2026-12-17) – új
+- Kripto: XChaCha20-Poly1305 AEAD, AAD-kötés, borítékos titkosítás (KEK → tagonkénti DEK), vak index.
+- Kulcsgyűrű fájl szigorú ellenőrzéssel; KEK/DEK rotáció, KEK kivezetés, crypto-shredding.
+- Secure Vault külön adatbázisban, célhoz kötött Policy (monitor/enforce), kvóták, Lockdown.
+- Hash-láncolt audit napló PII-redaktálással.
+- SorsTali Alarm: P1–P4, dedup/cooldown, eszkaláció, retry, HMAC webhook, e-mail, heartbeat, incidenspanel.
+- Guardian: jogosultság-, bővítmény-, opció-, login-, kimenő forgalom-, CSP-, feltöltés- és fájlintegritás-figyelés.
+- RestGuard: hitelesítés, alkalmazásjelszó-tiltás, rate limit, 2FA report/enforce, no-store.
+- Migráció: copy / verify / cutover / rollback (régi fotókkal együtt).
+- GDPR: WP adatexportáló/törlő integráció, fióktörléskor crypto-shredding.
+- WP-CLI: `wp sorstali-security …` (status, install, migrate, verify, cutover, rollback, rotate-*, integrity-*, audit-verify, alarm-test, lockdown, restrict).
+- Tesztek: 66 unit, 23 integrációs, 14 HTTP regressziós; GitHub Actions workflow (telepítés nélkül).
+
+## Nyitott (következő verzió)
+- Páros és support chat per-pár kulccsal (F-05), index-kulcs rotáció, B változat (KMS / külön futtatókörnyezet).
