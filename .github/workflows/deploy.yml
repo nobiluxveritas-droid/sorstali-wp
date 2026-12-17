@@ -13,6 +13,8 @@ concurrency:
   group: deploy-production
   cancel-in-progress: false
 
+# Deploy jobs run only when the repository variable DEPLOY_ENABLED is "true"
+# (Settings → Secrets and variables → Actions → Variables). Off by default.
 jobs:
   lint:
     runs-on: ubuntu-latest
@@ -25,7 +27,7 @@ jobs:
 
   deploy:
     needs: lint
-    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    if: vars.DEPLOY_ENABLED == 'true' && github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
     runs-on: ubuntu-latest
     environment: production
     env:
@@ -76,7 +78,7 @@ jobs:
   # site's wp-content folder (nothing above it).
   deploy-ftps:
     needs: lint
-    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    if: vars.DEPLOY_ENABLED == 'true' && github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
     runs-on: ubuntu-latest
     environment: production
     env:
