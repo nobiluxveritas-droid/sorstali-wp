@@ -47,6 +47,7 @@ final class Policy
             AccessContext::DSAR_EXPORT => 1,
             AccessContext::SELF => 1,
             AccessContext::MIGRATION => 100000,
+            AccessContext::REGISTRATION => 1,
         ];
     }
 
@@ -103,6 +104,9 @@ final class Policy
             case AccessContext::BREAK_GLASS:
                 return $ctx->isAdmin() && $ctx->recentAuth && strlen(trim($ctx->reason)) >= 10 && $op === self::READ
                     ? true : 'break_glass_requirements';
+            case AccessContext::REGISTRATION:
+                // Only during the user_register hook of the account being created (set by the Security Core).
+                return $op === self::WRITE && in_array($field, ['registration_location', 'profile'], true) ? true : 'registration_scope';
             case AccessContext::MIGRATION:
                 return $ctx->actorWpId === 0 && strpos($ctx->actor, 'system:') === 0 ? true : 'migration_cli_only';
         }

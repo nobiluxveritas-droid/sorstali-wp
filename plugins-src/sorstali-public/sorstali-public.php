@@ -2,7 +2,7 @@
 /**
  * Plugin Name: SorsTali nyilvános felület
  * Description: A SorsTali React-oldalai a WordPress nyilvános útvonalain.
- * Version: 0.9.38
+ * Version: 0.10.0-dev
  * Requires at least: 6.8
  * Requires PHP: 7.4
  */
@@ -22,7 +22,6 @@ require_once __DIR__ . '/visual-refresh.php';
 require_once __DIR__ . '/chat.php';
 require_once __DIR__ . '/pair-notifications.php';
 require_once __DIR__ . '/matching.php';
-require_once __DIR__ . '/rapidchat-operator.php';
 require_once __DIR__ . '/account.php';
 require_once __DIR__ . '/questionnaire.php';
 require_once __DIR__ . '/profile.php';
@@ -186,7 +185,7 @@ add_action('template_redirect', static function () {
     if (($_SERVER['REQUEST_METHOD'] ?? '') !== 'HEAD') {
         // The HTML comes from the build distributed with this plugin.
         $html = sorstali_apply_visual_refresh(sorstali_cookieadmin_html($html));
-        echo $path === '' ? sorstali_home_rapidchat_html($html) : $html;
+        echo $html;
     }
     exit;
 }, 0);

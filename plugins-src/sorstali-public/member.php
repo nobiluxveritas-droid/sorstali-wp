@@ -96,6 +96,22 @@ function sorstali_encode_photo(array $file) {
 }
 
 function sorstali_store_photo(int $id, string $slot, array $file) {
+    if (function_exists('sorstali_security_photos_enabled') && sorstali_security_photos_enabled()) {
+        // Per-member encrypted private store (SorsTali Security Core).
+        $stored = sorstali_security_store_photo($id, $slot, $file);
+        if (is_wp_error($stored)) {
+            return $stored;
+        }
+        if ($slot === 'proof') {
+            update_user_meta($id, '_sorstali_proof_uploaded_at', time());
+            delete_user_meta($id, '_sorstali_proof_verified_at');
+        }
+        delete_user_meta($id, '_sorstali_onboarding_approved');
+        if (sorstali_support_member_ready($id)) {
+            add_user_meta($id, '_sorstali_application_submitted_at', time(), true);
+        }
+        return true;
+    }
     $key = sorstali_photo_key();
     if (!$key) {
         return new WP_Error('key', 'A fényképek biztonságos tárolása átmenetileg nem elérhető.');
@@ -133,6 +149,20 @@ function sorstali_serve_photo(int $actor): void {
         status_header(404);
         exit;
     }
+    if (function_exists('sorstali_security_photos_enabled') && sorstali_security_photos_enabled()) {
+        // The vault re-checks the relationship independently (pair, proof selfie never shared).
+        $data = sorstali_security_read_photo($id, $slot);
+        if ($data === null) {
+            status_header(404);
+            exit;
+        }
+        status_header(200);
+        sorstali_security_send_photo_headers();
+        if (($_SERVER['REQUEST_METHOD'] ?? '') !== 'HEAD') {
+            echo $data;
+        }
+        exit;
+    }
     $key = sorstali_photo_key();
     $payload = base64_decode(get_user_meta($id, '_sorstali_photo_' . $slot, true), true);
     $nonce_length = defined('SODIUM_CRYPTO_SECRETBOX_NONCEBYTES') ? SODIUM_CRYPTO_SECRETBOX_NONCEBYTES : 24;
@@ -146,6 +176,7 @@ function sorstali_serve_photo(int $actor): void {
     status_header(200);
     header('Content-Type: image/jpeg');
     header('X-Content-Type-Options: nosniff');
+    header('Cache-Control: private, no-store, max-age=0');
     if (($_SERVER['REQUEST_METHOD'] ?? '') !== 'HEAD') {
         echo $data;
     }

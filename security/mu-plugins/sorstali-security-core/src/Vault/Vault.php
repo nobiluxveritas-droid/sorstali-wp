@@ -481,7 +481,7 @@ final class Vault
     {
         $s = $this->subjectByWpId($wpUserId);
         if (!$s) {
-            if ($op === Policy::WRITE && ($ctx->purpose === AccessContext::SELF || $ctx->purpose === AccessContext::MIGRATION)) {
+            if ($op === Policy::WRITE && in_array($ctx->purpose, [AccessContext::SELF, AccessContext::MIGRATION, AccessContext::REGISTRATION], true)) {
                 $this->provision($wpUserId);
                 $s = $this->subjectByWpId($wpUserId);
             }

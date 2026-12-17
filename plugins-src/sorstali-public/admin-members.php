@@ -31,6 +31,17 @@ function sorstali_member_search(string $search, int $page): WP_User_Query {
         }
         global $wpdb;
         $pattern = '%' . $wpdb->esc_like($search) . '%';
+        if (function_exists('sorstali_security_member_search') && defined('SORSTALI_VAULT_MODE') && SORSTALI_VAULT_MODE === 'vault') {
+            // Encrypted profiles: exact-token search via the vault's blind index (no LIKE over personal data).
+            $ids = array_map('intval', sorstali_security_member_search($search));
+            $in = $ids ? implode(',', $ids) : '0';
+            $current->query_where .= $wpdb->prepare(
+                " AND ({$wpdb->users}.display_name LIKE %s OR {$wpdb->users}.user_login LIKE %s
+                    OR {$wpdb->users}.user_email LIKE %s OR {$wpdb->users}.ID IN ($in))",
+                $pattern, $pattern, $pattern
+            );
+            return;
+        }
         $current->query_where .= $wpdb->prepare(
             " AND ({$wpdb->users}.display_name LIKE %s OR {$wpdb->users}.user_login LIKE %s
                 OR {$wpdb->users}.user_email LIKE %s OR EXISTS (
