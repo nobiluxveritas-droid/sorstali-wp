@@ -70,3 +70,38 @@ jobs:
       - name: Clean up key
         if: always()
         run: rm -f ~/.ssh/id_deploy
+
+  # Alternative when the host blocks SSH from GitHub: encrypted FTP (FTPS).
+  # Needs FTP_USER + FTP_PASSWORD secrets for an FTP account whose home is the
+  # site's wp-content folder (nothing above it).
+  deploy-ftps:
+    needs: lint
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    environment: production
+    env:
+      FTP_HOST: ${{ secrets.FTP_HOST || secrets.SSH_HOST }}
+      FTP_SET: ${{ secrets.FTP_USER != '' && secrets.FTP_PASSWORD != '' }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Skip if FTPS secrets are not set
+        if: env.FTP_SET != 'true'
+        run: echo "::notice::FTP_USER/FTP_PASSWORD not configured, skipping FTPS deploy."
+      - name: Install lftp
+        if: env.FTP_SET == 'true'
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq lftp
+      - name: Upload theme and mu-plugins over FTPS (TLS required)
+        if: env.FTP_SET == 'true'
+        env:
+          FTP_USER: ${{ secrets.FTP_USER }}
+          FTP_PASSWORD: ${{ secrets.FTP_PASSWORD }}
+        run: |
+          lftp -e "
+            set ftp:ssl-force true;
+            set ftp:ssl-protect-data true;
+            set ssl:verify-certificate true;
+            set net:max-retries 2;
+            mirror -R --delete --verbose wp-content/themes/sorstali themes/sorstali;
+            mirror -R --verbose wp-content/mu-plugins mu-plugins;
+            bye
+          " -u "$FTP_USER","$FTP_PASSWORD" "ftp://$FTP_HOST"
