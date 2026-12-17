@@ -1,0 +1,27 @@
+name: FTP check (read-only)
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    environment: production
+    steps:
+      - run: sudo apt-get update -qq && sudo apt-get install -y -qq lftp
+      - name: Connect and list (no changes)
+        env:
+          FTP_HOST: ${{ secrets.FTP_HOST || secrets.SSH_HOST }}
+          FTP_USER: ${{ secrets.FTP_USER }}
+          FTP_PASSWORD: ${{ secrets.FTP_PASSWORD }}
+        run: |
+          for p in 21 990; do timeout 8 bash -c "</dev/tcp/$FTP_HOST/$p" 2>/dev/null && echo "port $p open" || echo "port $p blocked"; done
+          lftp -d -e "
+            set ftp:ssl-force true; set ftp:ssl-protect-data true;
+            set ssl:verify-certificate true; set net:max-retries 1; set net:timeout 20;
+            set ftp:passive-mode true;
+            pwd; ls; bye
+          " -u "$FTP_USER","$FTP_PASSWORD" "ftp://$FTP_HOST" 2>&1 | grep -v "PASS " | sed "s/$FTP_USER/<user>/g" | head -80 || true
