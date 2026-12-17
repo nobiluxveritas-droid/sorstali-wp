@@ -119,7 +119,8 @@ function sorstali_render_member_view(int $id, string $view): void {
                 <dt><?php echo esc_html($label); ?></dt><dd><?php echo esc_html($value !== '' ? $value : '—'); ?></dd>
             <?php endforeach; ?></dl>
             <?php if (get_user_meta($id, '_sorstali_photo_proof', true)) : ?>
-                <p><a class="button" target="_blank" rel="noopener noreferrer" href="<?php echo esc_url(sorstali_photo_url($id, 'proof')); ?>">Ellenőrző szelfi megnyitása</a></p>
+                <p><a class="button" target="_blank" rel="noopener noreferrer" href="<?php echo esc_url(sorstali_photo_url($id, 'proof')); ?>">Ellenőrző szelfi megnyitása</a>
+                    <br><strong><?php echo esc_html(sorstali_proof_admin_hint($id)); ?></strong></p>
             <?php endif; ?>
         <?php } ?>
     </div>

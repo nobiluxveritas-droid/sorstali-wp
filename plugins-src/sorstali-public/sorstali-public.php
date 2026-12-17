@@ -2,7 +2,7 @@
 /**
  * Plugin Name: SorsTali nyilvános felület
  * Description: A SorsTali React-oldalai a WordPress nyilvános útvonalain.
- * Version: 0.10.0-rc3
+ * Version: 0.10.0-rc4
  * Requires at least: 6.8
  * Requires PHP: 7.4
  */
@@ -12,6 +12,7 @@ defined('ABSPATH') || exit;
 require_once __DIR__ . '/maintenance.php';
 require_once __DIR__ . '/locations.php';
 require_once __DIR__ . '/request-errors.php';
+require_once __DIR__ . '/contact-routing.php';
 require_once __DIR__ . '/forms.php';
 require_once __DIR__ . '/community.php';
 require_once __DIR__ . '/retention.php';
@@ -28,6 +29,8 @@ require_once __DIR__ . '/profile.php';
 require_once __DIR__ . '/admin-members.php';
 require_once __DIR__ . '/support-chat.php';
 require_once __DIR__ . '/member.php';
+require_once __DIR__ . '/member-reports.php';
+require_once __DIR__ . '/proof-challenge.php';
 
 register_activation_hook(__FILE__, static function () {
     if (is_multisite() || (bool) get_option('users_can_register')) {

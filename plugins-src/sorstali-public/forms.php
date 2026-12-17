@@ -37,7 +37,10 @@ function sorstali_handle_public_form(WP_REST_Request $request) {
             return new WP_Error('invalid_form', 'Kérjük, ellenőrizd az üzeneted.', ['status' => 400]);
         }
 
-        $sent = wp_mail('info@sorstali.hu', 'SorsTali kapcsolatfelvétel',
+        // Each topic goes to its own mailbox (see contact-routing.php).
+        $topic = sorstali_contact_topic_key($subject);
+        $subject = sorstali_contact_topics()[$topic][0];
+        $sent = wp_mail(sorstali_contact_recipient($topic), 'SorsTali kapcsolat · ' . $subject,
             "Név: {$name}\nE-mail: {$email}\nTéma: {$subject}\n\n{$message}",
             ['Reply-To: ' . $email]);
         if ($sent) {
