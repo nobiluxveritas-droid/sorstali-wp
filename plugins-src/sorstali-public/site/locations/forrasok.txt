@@ -1,0 +1,7 @@
+Magyar helységek és fővárosi kerületek: Központi Statisztikai Hivatal, Magyarország helységnévtára, 2026. január 1.
+https://www.ksh.hu/docs/helysegnevtar/hnt_letoltes_2026.xlsx
+
+Külföldi településjavaslatok és országkódok: GeoNames, CC BY 4.0.
+A kivonat településneveket tartalmaz, országonként csoportosítva.
+https://www.geonames.org/
+https://creativecommons.org/licenses/by/4.0/

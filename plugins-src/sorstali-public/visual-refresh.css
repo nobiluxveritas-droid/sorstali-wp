@@ -1,0 +1,77 @@
+/* Independent switches on the document root are supplied by visual-refresh.php. */
+html[data-sorstali-navy] {
+  --st-navy: 38 57 92;
+  --st-navy-deep: 31 48 73;
+  --st-footer-navy: 32 51 86;
+  --c-brand-deep: var(--st-navy);
+  --c-deep: var(--st-navy-deep);
+}
+
+[data-sorstali-navy] footer.bg-brand-deep {
+  background-color: rgb(var(--st-footer-navy));
+}
+
+html[data-sorstali-navy]:is([data-theme='neutral'], [data-theme='male']) {
+  --c-brand: var(--st-navy);
+  --c-brand-strong: var(--st-navy-deep);
+}
+
+[data-sorstali-navy] .ff-btn--on-dark {
+  --ff-btn-meet: rgb(115 76 101);
+  --ff-btn-other: rgb(var(--st-navy));
+}
+
+[data-sorstali-navy] :is(.ff-btn--on-light, .ff-btn--outline-light) {
+  --ff-btn-base: rgb(var(--st-navy));
+  --ff-btn-meet: rgb(115 76 101);
+  --ff-btn-focus: rgb(var(--st-navy));
+}
+
+[data-sorstali-navy] .ff-btn--outline-light {
+  color: rgb(var(--st-navy));
+  border-color: rgb(var(--st-navy) / .4);
+}
+
+[data-sorstali-navy] .ff-btn--outline-light:is(:hover, :focus-visible) {
+  color: #fff;
+  border-color: transparent;
+}
+
+[data-sorstali-navy] .st-chat form button {
+  background-color: rgb(var(--st-navy));
+}
+
+[data-sorstali-panel-depth] .st-navy-panel {
+  background-image: linear-gradient(
+    145deg,
+    rgb(var(--c-brand-deep)) 0%,
+    rgb(var(--st-navy-deep, 12 24 42)) 85%
+  );
+  box-shadow: 0 23px 50px -26px rgb(15 27 46 / .62),
+    0 8px 18px -12px rgb(15 27 46 / .32),
+    inset 0 1px 0 rgb(255 255 255 / .15);
+}
+
+[data-sorstali-button-depth] :is(
+  .ff-btn--on-light, .ff-btn--on-dark, .st-solid-button,
+  .st-question-choice[aria-pressed='true'], .st-chat form button
+):not(:disabled, [aria-disabled='true']) {
+  box-shadow: 0 10px 20px -11px rgb(var(--st-navy, 23 38 63) / .72),
+    0 3px 5px -3px rgb(15 27 46 / .5),
+    inset 0 1px 0 rgb(255 255 255 / .23);
+}
+
+[data-sorstali-button-depth] :is(
+  .ff-btn--on-light, .ff-btn--on-dark, .st-solid-button, .st-chat form button
+):not(:disabled, [aria-disabled='true']):is(:hover, :focus-visible) {
+  box-shadow: 0 13px 22px -10px rgb(var(--st-navy, 23 38 63) / .68),
+    0 4px 5px -3px rgb(15 27 46 / .46),
+    inset 0 1px 0 rgb(255 255 255 / .25);
+}
+
+[data-sorstali-button-depth] :is(
+  .ff-btn--on-light, .ff-btn--on-dark, .st-solid-button, .st-chat form button
+):not(:disabled, [aria-disabled='true']):active {
+  box-shadow: 0 3px 7px -4px rgb(15 27 46 / .55), inset 0 1px 2px rgb(15 27 46 / .24);
+}
+

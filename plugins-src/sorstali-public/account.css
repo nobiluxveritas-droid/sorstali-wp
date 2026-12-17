@@ -1,0 +1,61 @@
+body.login {
+  background: radial-gradient(ellipse at 19% 8%, #f5dae3, transparent 44%), #f7f1e9;
+  color: #17263f;
+  min-height: 100vh;
+}
+.login #login { width: min(440px, calc(100% - 36px)); padding-top: clamp(28px, 8vh, 100px); }
+.login h1 a, .login h1.wp-login-logo a {
+  background-image: url('site/3925ad937_FateDate_Logo.png');
+  background-size: contain;
+  width: 84px;
+  height: 84px;
+  mix-blend-mode: multiply;
+}
+.login form, .login .message, .login #login_error {
+  border: 1px solid #e5d7dc;
+  border-radius: 20px;
+  box-shadow: 0 16px 50px -32px #54364e;
+}
+.login form { padding: 28px; background: #fffdfa; }
+.login label, .login #nav a, .login #backtoblog a { color: #273752; }
+.login form .input { border: 1px solid #cfbcc7; border-radius: 10px; min-height: 48px; }
+.login form .input:focus { border-color: #823c63; box-shadow: 0 0 0 1px #823c63; }
+.login .button-primary { background: #823c63; border-color: #823c63; border-radius: 24px; padding: 0 20px; }
+.login .button-primary:hover, .login .button-primary:focus { background: #66274a; border-color: #66274a; }
+.login .button.wp-hide-pw { color: #823c63; }
+.sorstali-account-link { text-align: center; margin: 22px auto; }
+.sorstali-account-link a, .sorstali-account-note a { color: #702d52; }
+.login form .sorstali-account-note { margin: 0 0 12px; }
+
+
+body.sorstali-security-page {
+  background: radial-gradient(ellipse at 19% 8%, #f5dae3, transparent 54%), #f7f1e9;
+  color: #17263f; min-height: 100vh;
+}
+.sorstali-security-card {
+  width: min(760px, 100%); margin: 2rem auto; padding: clamp(18px, 5vw, 42px);
+  background: #fffdfa; border: 1px solid #e5d7dc; border-radius: 26px;
+  box-shadow: 0 20px 55px -36px #54364e; color: #17263f;
+}
+.sorstali-security-card > img { margin-bottom: 16px; }
+.sorstali-security-page .wp-2fa-button-primary {
+  background: #823c63 !important; border-color: #823c63 !important; color: white !important; border-radius: 24px;
+}
+.sorstali-security-page .qr-code-wrapper { border-radius: 16px; padding: 12px; background: white; }
+.sorstali-security-page input[type=tel] { border: 1px solid #cfbcc7; border-radius: 10px; min-height: 44px; }
+
+#sorstali-registration-location {
+  margin: 0 0 16px;
+  padding: 12px;
+  border: 1px solid #e5d7dc;
+  border-radius: 12px;
+}
+#sorstali-registration-location legend { padding: 0 6px; font-weight: 600; }
+#sorstali-registration-location select,
+#sorstali-registration-location input {
+  width: 100%;
+  min-height: 40px;
+  margin: 4px 0 8px;
+  border: 1px solid #cfbcc7;
+  border-radius: 8px;
+}

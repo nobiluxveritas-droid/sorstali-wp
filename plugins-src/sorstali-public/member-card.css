@@ -1,0 +1,9 @@
+section.member-card { overflow: hidden; padding: 0; border: 1px solid #ebdfde; border-radius: 32px; background: #fffdfa; color: #17263f; box-shadow: 0 20px 40px -27px #24365780; }
+.member-card-cover { display: grid; place-items: center; min-height: 164px; background: radial-gradient(ellipse at 35% 20%,#ffffff26,transparent 60%),linear-gradient(135deg,#2a548a,#243657 70%,#17263f); }
+.member-card-cover img { width: 96px; height: 96px; border: 2px solid #ffffffc9; object-fit: cover; border-radius: 50%; box-shadow: 0 10px 25px #17263f70; }
+.member-card-body { padding: clamp(1rem,4vw,2rem); }
+.member-card-body h2 { margin: 0 0 .3rem; font-size: clamp(1.25rem,3vw,1.6rem); line-height: 1.2; }
+.member-card-meta { margin: 0; color: #78375b; font-size: .9rem; font-weight: 650; }
+.member-card-introduction { white-space: pre-wrap; overflow-wrap: anywhere; }
+.member-card-gallery { margin-top: 1rem; display: grid; gap: .75rem; grid-template-columns: repeat(auto-fill,minmax(min(100%,150px),1fr)); }
+.member-card-gallery img { display: block; width: 100%; aspect-ratio: 4/3; object-fit: cover; border-radius: 14px; }
