@@ -46,6 +46,8 @@ define('SORSTALI_VAULT_DB_PASSWORD', 'vault-test-only-pass');
 define('SORSTALI_KEYRING_PATH', '$PRIVATE/keyring.json');
 define('SORSTALI_PRIVATE_DIR', '$PRIVATE/photos');
 define('SORSTALI_LOCKDOWN_FILE', '$PRIVATE/LOCKDOWN');
+define('WP_HOME', '$URL');
+define('WP_SITEURL', '$URL');
 if (!defined('SORSTALI_VAULT_MODE')) { define('SORSTALI_VAULT_MODE', getenv('ST_VAULT_MODE') ?: 'vault'); }
 if (!defined('SORSTALI_VAULT_POLICY')) { define('SORSTALI_VAULT_POLICY', getenv('ST_VAULT_POLICY') ?: 'enforce'); }
 define('SORSTALI_REQUIRE_2FA', getenv('ST_REQUIRE_2FA') ?: 'report');

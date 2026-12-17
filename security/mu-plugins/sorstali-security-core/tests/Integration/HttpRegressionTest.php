@@ -22,12 +22,12 @@ final class HttpRegressionTest extends WpTestCase
         if ($this->base === '') {
             self::markTestSkipped('ST_HTTP_BASE not set');
         }
-        update_option('sorstali_maintenance_home', '1');
+        $this->maintenance('1');
     }
 
     protected function tearDown(): void
     {
-        update_option('sorstali_maintenance_home', '1');
+        $this->maintenance('1');
     }
 
     /** @return array{cookie:string,nonce:string} */
@@ -69,6 +69,21 @@ final class HttpRegressionTest extends WpTestCase
             }
         }
         return ['status' => $status, 'headers' => $out, 'body' => substr($raw, $size)];
+    }
+
+    /**
+     * The in-process suite pins this option to '0' via pre_option (see
+     * bootstrap-wp.php), so update_option() would see "no change" and skip
+     * the write. Write the row directly for the HTTP server process.
+     */
+    private function maintenance(string $value): void
+    {
+        global $wpdb;
+        $wpdb->query($wpdb->prepare(
+            "INSERT INTO {$wpdb->options} (option_name, option_value, autoload) VALUES ('sorstali_maintenance_home', %s, 'on')
+             ON DUPLICATE KEY UPDATE option_value = VALUES(option_value)",
+            $value
+        ));
     }
 
     private function admin(): int
@@ -133,7 +148,7 @@ final class HttpRegressionTest extends WpTestCase
 
     public function testOpenSiteHeadersAndMemberRoutes(): void
     {
-        update_option('sorstali_maintenance_home', '0');
+        $this->maintenance('0');
         $r = $this->http('GET', '/');
         self::assertSame(200, $r['status']);
         self::assertStringContainsString("object-src 'none'", $r['headers']['content-security-policy-report-only'] ?? '');
@@ -150,7 +165,7 @@ final class HttpRegressionTest extends WpTestCase
 
     public function testPhotoUrlsAreObjectLevelProtected(): void
     {
-        update_option('sorstali_maintenance_home', '0');
+        $this->maintenance('0');
         $owner = $this->member();
         wp_set_current_user($owner);
         update_user_meta($owner, '_sorstali_member_profile', $this->profile());
@@ -182,7 +197,7 @@ final class HttpRegressionTest extends WpTestCase
         if ($base === '') {
             self::markTestSkipped('ST_HTTP_BASE_2FA not set');
         }
-        update_option('sorstali_maintenance_home', '0');
+        $this->maintenance('0');
         $m = $this->member();
         $s = $this->session($m);
         $r = $this->http('GET', '/wp-json/sorstali/v1/profile', $s, ['X-WP-Nonce: ' . $s['nonce']], '', $base);
@@ -195,7 +210,7 @@ final class HttpRegressionTest extends WpTestCase
 
     public function testRestRateLimit(): void
     {
-        update_option('sorstali_maintenance_home', '0');
+        $this->maintenance('0');
         $m = $this->member();
         $s = $this->session($m);
         $codes = [];
