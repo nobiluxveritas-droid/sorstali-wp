@@ -1,8 +1,15 @@
 # Változásnapló
 
 ## Javasolt verziók
-- **sorstali-public 0.10.0** (most: `0.10.0-rc3`) – minor emelés: új függőség (Security Core), adattárolás változik, RapidChat-kód eltávolítva.
+- **sorstali-public 0.10.0** (most: `0.10.0-rc4`) – minor emelés: új függőség (Security Core), adattárolás változik, RapidChat-kód eltávolítva.
 - **SorsTali Security Core 0.1.0** (most: `0.1.0-rc3`) – új mu-plugin.
+
+## sorstali-public 0.10.0-rc4 (2026-12-17) – közösségvédelem
+- **Kapcsolati űrlap témánként külön címre** (8 téma, új: Visszaélés/biztonság, Fiókfelfüggesztés – fellebbezés, Sajtó). Címek: Közösségvédelem admin oldal; üres = info@sorstali.hu. A React-csomag neve `index-BpDd_Hzg-t8.js` lett (csak a 3 új listaelem került bele).
+- **Tagok bejelentése** a párosítás kártyáján (`/fiok/jelentes`): csak bemutatott tag jelenthető, okok listából, megjegyzés titkosítva, naponta max. 5 bejelentés.
+- **Automatikus felfüggesztés**: alapból 10 különböző bejelentő 7 napon belül (állítható). Kijelentkeztetés, belépés tiltva, párosítás szünetel, e-mail a tagnak és a biztonsági címre. Admin: visszaengedés / végleges törlés. Admint és moderátort sosem függeszt fel.
+- **Élő szelfi-feladat**: város neve visszafelé + szám a papíron + véletlen kézjel, 30 percig érvényes; mobilon közvetlenül a kamerát nyitja. Az admin a jóváhagyásnál látja, mit kell látnia a képen. Jóváhagyás után a feladat adatai is törlődnek.
+- Tesztek: +6 integrációs (`CommunitySafetyTest`).
 
 ## sorstali-public 0.10.0-rc3 / Security Core 0.1.0-rc3 (2026-12-17)
 - Beállító és állapot oldal (Eszközök → SorsTali Biztonság): ellenőrzés, gombos bekapcsolás SSH nélkül, titkosítás- és chat-szál állapot (csak darabszámok és a tárolt titkosított forma), próbariasztás.

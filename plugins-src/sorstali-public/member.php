@@ -241,9 +241,13 @@ function sorstali_member_tools(string $path): void {
             } elseif (isset($_POST['remove']) && strpos($slot, 'gallery_') === 0) {
                 delete_user_meta($id, '_sorstali_photo_' . $slot);
             } else {
-                $result = sorstali_store_photo($id, $slot, $_FILES['photo'] ?? []);
+                // The proof selfie needs a fresh live task (proof-challenge.php).
+                $result = $slot === 'proof' ? sorstali_proof_check_before_upload($id) : null;
+                $result = $result ?? sorstali_store_photo($id, $slot, $_FILES['photo'] ?? []);
                 if (is_wp_error($result)) {
                     $error = $result->get_error_message();
+                } elseif ($slot === 'proof') {
+                    sorstali_proof_after_upload($id);
                 }
             }
         }
@@ -329,13 +333,13 @@ body{margin:0;background:linear-gradient(130deg,#f6dfe5,#f5efe6 65%);color:#1726
     }
 ?>
 <section><h2><?php echo esc_html($label); ?></h2>
-<?php if ($slot === 'proof') : ?><p>Készíts szelfit egy papírlappal. Látszódjon rajta az arcod, a beceneved (<strong><?php echo esc_html($profile['display_name'] ?? wp_get_current_user()->user_login); ?></strong>) és a készítés dátuma.</p><?php endif; ?>
+<?php if ($slot === 'proof') { sorstali_render_proof_challenge($id); } // proof-challenge.php ?>
 <?php if ($has) : ?><a target="_blank" rel="noopener" aria-label="Kép nagyítása" href="<?php echo esc_url(sorstali_photo_url($id, $slot)); ?>"><img class="photo" alt="<?php echo esc_attr($label); ?>" src="<?php echo esc_url(sorstali_photo_url($id, $slot)); ?>"></a><?php endif; ?>
 <?php if (!$locked) : ?>
 <form method="post" enctype="multipart/form-data" data-photo-upload>
 <?php wp_nonce_field('sorstali_member_tools'); ?>
 <input type="hidden" name="slot" value="<?php echo esc_attr($slot); ?>">
-<label>JPG, PNG vagy WebP, legfeljebb 25 MB <input type="file" name="photo" accept="image/jpeg,image/png,image/webp" required></label>
+<label>JPG, PNG vagy WebP, legfeljebb 25 MB <input type="file" name="photo" accept="image/jpeg,image/png,image/webp"<?php echo $slot === 'proof' ? ' capture="user"' : ''; ?> required></label>
 <p role="status" data-photo-status></p>
 <button><?php echo $has ? 'Kép cseréje' : 'Kép feltöltése'; ?></button>
 <?php if ($has && $gallery) : ?><button name="remove" value="1" formnovalidate>Kép eltávolítása</button><?php endif; ?>
@@ -481,7 +485,7 @@ function sorstali_matching_cards(int $id): void {
         <section class="member-card">
             <?php sorstali_match_card_header($profile); ?>
             <?php sorstali_render_member_card_gallery($profile['photos']); ?>
-            <p><?php sorstali_match_chat_button($selected, $id); ?> <?php sorstali_match_review_link($selected, $id); ?></p>
+            <p><?php sorstali_match_chat_button($selected, $id); ?> <?php sorstali_match_review_link($selected, $id); ?> <?php sorstali_report_link($selected); ?></p>
             <a href="<?php echo esc_url(home_url('/fiok/parositas')); ?>">Vissza a párosításaimhoz</a>
             </div>
         </section>
@@ -505,6 +509,7 @@ function sorstali_matching_cards(int $id): void {
             <p><a href="<?php echo esc_url(add_query_arg('profil', $pair['id'], home_url('/fiok/parositas'))); ?>">Adatlap megnyitása</a></p>
             <?php sorstali_match_chat_button($pair['id'], $id); ?>
             <?php sorstali_match_review_link($pair['id'], $id); ?>
+            <?php sorstali_report_link($pair['id']); ?>
             </div>
         <?php else : ?>
             <h2><?php echo esc_html($pair['name']); ?></h2>

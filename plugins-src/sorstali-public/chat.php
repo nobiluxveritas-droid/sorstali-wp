@@ -84,6 +84,8 @@ function sorstali_pair_members_allowed(int $pair_id, int $viewer): bool {
     $a = (int) get_post_meta($pair_id, '_sorstali_a', true);
     $b = (int) get_post_meta($pair_id, '_sorstali_b', true);
     return $a > 0 && $b > 0 && $a !== $b && in_array($viewer, [$a, $b], true)
+        // A felfüggesztett tag párosításai szünetelnek (member-reports.php).
+        && !sorstali_member_suspended($a) && !sorstali_member_suspended($b)
         && sorstali_support_member_ready($a) && sorstali_support_member_ready($b)
         && get_user_meta($a, '_sorstali_onboarding_approved', true) === '1'
         && get_user_meta($b, '_sorstali_onboarding_approved', true) === '1'

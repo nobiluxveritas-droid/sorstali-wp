@@ -225,6 +225,7 @@ function sorstali_members_admin(): void {
                         <td><?php foreach (sorstali_photo_slots() as $slot => $label) :
                             if (get_user_meta($member->ID, '_sorstali_photo_' . $slot, true)) : ?>
                                 <a target="_blank" rel="noopener noreferrer" href="<?php echo esc_url(sorstali_photo_url($member->ID, $slot)); ?>"><?php echo esc_html($label); ?></a><br>
+                                <?php if ($slot === 'proof' && sorstali_proof_admin_hint($member->ID) !== '') : ?><small><?php echo esc_html(sorstali_proof_admin_hint($member->ID)); ?></small><br><?php endif; ?>
                             <?php endif;
                         endforeach; ?>
                         <?php if (sorstali_support_member_ready($member->ID)) :
