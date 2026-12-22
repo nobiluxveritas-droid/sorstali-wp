@@ -218,6 +218,83 @@ final class HttpRegressionTest extends WpTestCase
             $codes[] = $this->http('GET', '/wp-json/sorstali/v1/profile', $s, ['X-WP-Nonce: ' . $s['nonce']])['status'];
         }
         self::assertContains(429, $codes);
-        self::assertSame(200, $codes[0]);
+        self::assertSame(200, $codes[0], implode(",", array_slice($codes, 0, 8)));
+    }
+
+    // --- Showcase mode: pages browsable, everything that writes or shows members closed --
+
+    public function testShowcaseServesPublicPagesWithBanner(): void
+    {
+        $this->maintenance('showcase');
+        foreach (['/', '/blog/ananke', '/mukodes', '/altalanos-szerzodesi-feltetelek'] as $path) {
+            $r = $this->http('GET', $path);
+            self::assertSame(200, $r['status'], $path);
+            self::assertStringContainsString('Bemutató változat', $r['body'], $path);
+        }
+        self::assertSame(200, $this->http('GET', '/wp-login.php')['status']);
+    }
+
+    public function testShowcaseClosesRegistrationMemberAreaAndForms(): void
+    {
+        $this->maintenance('showcase');
+        $member = $this->session($this->member());
+        foreach (['/register', '/fiok', '/fiok/chat', '/fiok/kerdoiv', '/forgot-password', '/wp-login.php?action=register',
+            '/wp-login.php?action=lostpassword'] as $path) {
+            $r = $this->http('GET', $path);
+            self::assertSame(200, $r['status'], $path);
+            self::assertStringContainsString('Ez a rész most szünetel', $r['body'], $path);
+            $r = $this->http('GET', $path, $member);
+            self::assertStringContainsString('Ez a rész most szünetel', $r['body'], 'member ' . $path);
+        }
+        $json = ['Content-Type: application/json'];
+        $form = '{"name":"Teszt Elek","email":"teszt@example.invalid","subject":"x","message":"Ez egy hosszabb tesztuzenet.","consent":true}';
+        foreach (['/wp-json/sorstali/v1/forms/contact', '/?rest_route=/sorstali/v1/forms/newsletter'] as $path) {
+            $r = $this->http('POST', $path, null, $json, $form);
+            self::assertSame(503, $r['status'], $path . ' ' . $r['body']);
+            self::assertSame('sorstali_showcase', json_decode($r['body'], true)['code'] ?? null);
+        }
+        $r = $this->http('POST', '/wp-json/sorstali/v1/community', $member, array_merge($json, ['X-WP-Nonce: ' . $member['nonce']]), '{"body":"teszt"}');
+        self::assertSame(503, $r['status']);
+        self::assertSame(503, $this->http('GET', '/wp-json/wp/v2/users')['status']);
+        self::assertSame(503, $this->http('GET', '/wp-json/sorstali/v1/profile', $member, ['X-WP-Nonce: ' . $member['nonce']])['status']);
+        $r = $this->http('POST', '/wp-comments-post.php', null, [], 'comment=x');
+        self::assertSame(303, $r['status']);
+        self::assertSame(403, $this->http('POST', '/wp-admin/admin-ajax.php', null, [], 'action=heartbeat')['status']);
+    }
+
+    public function testShowcaseHidesCommunityWall(): void
+    {
+        $id = wp_insert_post(['post_type' => 'sorstali_community', 'post_status' => 'publish',
+            'post_title' => 'Szintetikus Tag', 'post_content' => 'Szintetikus tesztuzenet a falon.']);
+        $this->maintenance('showcase');
+        $r = $this->http('GET', '/wp-json/sorstali/v1/community');
+        self::assertSame(200, $r['status'], $r['body']);
+        self::assertSame([], json_decode($r['body'], true)['items'] ?? null);
+        self::assertStringNotContainsString('Szintetikus', $r['body']);
+        $this->maintenance('0');
+        $r = $this->http('GET', '/wp-json/sorstali/v1/community');
+        self::assertStringContainsString('Szintetikus', $r['body']);
+        wp_delete_post((int) $id, true);
+    }
+
+    public function testShowcaseLeavesAdministratorsUnrestricted(): void
+    {
+        $this->maintenance('showcase');
+        $admin = $this->session($this->admin());
+        $r = $this->http('GET', '/fiok', $admin);
+        self::assertStringNotContainsString('Ez a rész most szünetel', $r['body']);
+        $r = $this->http('GET', '/', $admin);
+        self::assertStringNotContainsString('Bemutató változat', $r['body']);
+        $r = $this->http('GET', '/wp-json/sorstali/v1/profile', $admin, ['X-WP-Nonce: ' . $admin['nonce']]);
+        self::assertNotSame(503, $r['status']);
+        // An administrator cookie without the REST nonce counts as anonymous.
+        $r = $this->http('POST', '/wp-json/sorstali/v1/forms/contact', $admin, ['Content-Type: application/json'], '{}');
+        self::assertSame(503, $r['status']);
+    }
+
+    public function testUnknownModeFailsClosedToMaintenance(): void
+    {
+        $this->maintenance('bogus');
+        self::assertSame(503, $this->http('GET', '/')['status']);
     }
 }
